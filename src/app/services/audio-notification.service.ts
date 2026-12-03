@@ -9,7 +9,7 @@ export class AudioNotificationService {
 
   constructor() {}
 
-  private getAudioContext(): AudioContext | null {
+  private async getAudioContext(): Promise<AudioContext | null> {
     try {
       const AudioCtxClass = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioCtxClass) return null;
@@ -17,11 +17,54 @@ export class AudioNotificationService {
         this.audioCtx = new AudioCtxClass();
       }
       if (this.audioCtx.state === 'suspended') {
-        this.audioCtx.resume();
+        await this.audioCtx.resume();
       }
       return this.audioCtx;
     } catch {
       return null;
+    }
+  }
+
+  /**
+   * Mainkan nada splash suara lembut saat membuka / mengetuk tombol login.
+   */
+  async playLoginSplashSound(): Promise<void> {
+    try {
+      try {
+        await Haptics.notification({ type: NotificationType.Success });
+      } catch {}
+
+      const ctx = await this.getAudioContext();
+      if (!ctx) return;
+
+      const notes = [
+        { freq: 523.25, time: 0.0, duration: 0.12 },  // C5
+        { freq: 659.25, time: 0.09, duration: 0.12 }, // E5
+        { freq: 783.99, time: 0.18, duration: 0.14 }, // G5
+        { freq: 1046.5, time: 0.28, duration: 0.30 }, // C6
+      ];
+
+      const startAt = ctx.currentTime + 0.03;
+
+      for (const n of notes) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(n.freq, startAt + n.time);
+
+        gain.gain.setValueAtTime(0.001, startAt + n.time);
+        gain.gain.exponentialRampToValueAtTime(0.28, startAt + n.time + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, startAt + n.time + n.duration);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(startAt + n.time);
+        osc.stop(startAt + n.time + n.duration);
+      }
+    } catch (err) {
+      console.warn('Login splash audio warning:', err);
     }
   }
 
@@ -37,7 +80,7 @@ export class AudioNotificationService {
       } catch {}
 
       // 2. Putar nada melodi 3-tone (C5 -> E5 -> G5) dengan amplop lembut
-      const ctx = this.getAudioContext();
+      const ctx = await this.getAudioContext();
       if (!ctx) return;
 
       const notes = [

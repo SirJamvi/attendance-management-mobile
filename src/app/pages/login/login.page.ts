@@ -14,6 +14,7 @@ import { AuthService } from 'src/app/services/auth';
 import { Storage } from 'src/app/services/storage';
 import { BranchService } from 'src/app/services/branch.service';
 import { AttendanceService } from 'src/app/services/attendance';
+import { AudioNotificationService } from 'src/app/services/audio-notification.service';
 import { OtaUpdateService } from 'src/app/services/ota-update.service';
 import { APP_VERSION } from 'src/environments/app-version';
 import { BranchSelectModalComponent } from 'src/app/components/branch-select-modal/branch-select-modal.component';
@@ -44,6 +45,7 @@ export class LoginPage implements OnInit {
   private alertCtrl = inject(AlertController);
   private branchService = inject(BranchService);
   private attendanceService = inject(AttendanceService);
+  private audioService = inject(AudioNotificationService);
   private otaService = inject(OtaUpdateService);
 
   readonly appVersion$ = this.otaService.version$;
@@ -81,6 +83,10 @@ export class LoginPage implements OnInit {
 
   ngOnInit() {}
 
+  ionViewDidEnter() {
+    this.audioService.playLoginSplashSound();
+  }
+
   togglePassword(event?: Event) {
     if (event) {
       event.stopPropagation();
@@ -100,6 +106,7 @@ export class LoginPage implements OnInit {
 
     this.isSubmitting = true;
     this.errorMessage = '';
+    this.audioService.playLoginSplashSound();
 
     this.authService.login(this.username, this.password).subscribe({
       next: async (response) => {
@@ -162,6 +169,7 @@ export class LoginPage implements OnInit {
 
   async onGoogleLogin() {
     this.errorMessage = '';
+    this.audioService.playLoginSplashSound();
     const clientId = environment.googleClientId;
 
     // Jika berjalan pada platform native (Android / iOS)
