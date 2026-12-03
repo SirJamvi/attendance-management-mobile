@@ -46,8 +46,9 @@ export class OtaUpdateService {
 
       // 2. Dapatkan versi aktif saat ini
       const current = await CapacitorUpdater.current();
+      const bundleId = current?.bundle?.id;
       const otaVersion = current?.bundle?.version;
-      if (otaVersion && otaVersion !== 'builtin') {
+      if (bundleId && bundleId !== 'builtin' && otaVersion && otaVersion !== 'builtin') {
         this.currentVersion = otaVersion;
         this.versionSubject.next(`${otaVersion} (OTA)`);
       } else {
@@ -106,8 +107,8 @@ export class OtaUpdateService {
         return;
       }
 
-      // Skenario B: Ada live update OTA (bundle web)
-      if (updateData.update_available && updateData.url && updateData.version !== this.currentVersion) {
+      // Skenario B: Ada live update OTA (bundle web) yang versinya lebih baru dari versi aktif saat ini
+      if (updateData.update_available && updateData.url && this.isNewerVersion(updateData.version, this.currentVersion)) {
         await this.downloadAndApplyOta(updateData);
         return;
       }
@@ -195,6 +196,38 @@ export class OtaUpdateService {
     });
 
     await alert.present();
+  }
+
+  private isNewerVersion(latest: string, current: string): boolean {
+    const cleanLatest = (latest || '').trim();
+    const cleanCurrent = (current || '').trim();
+    if (!cleanLatest) {
+      return false;
+    }
+    if (!cleanCurrent || cleanCurrent === 'builtin') {
+      return true;
+    }
+
+    const stripPre = (v: string) => v.split('-')[0].split('.').map((p) => Number(p));
+    const latestParts = stripPre(cleanLatest);
+    const currentParts = stripPre(cleanCurrent);
+
+    if (latestParts.some(Number.isNaN) || currentParts.some(Number.isNaN)) {
+      return cleanLatest !== cleanCurrent;
+    }
+
+    const maxLen = Math.max(latestParts.length, currentParts.length);
+    for (let i = 0; i < maxLen; i++) {
+      const a = latestParts[i] ?? 0;
+      const b = currentParts[i] ?? 0;
+      if (a > b) {
+        return true;
+      }
+      if (a < b) {
+        return false;
+      }
+    }
+    return false;
   }
 
   getCurrentVersion(): string {
