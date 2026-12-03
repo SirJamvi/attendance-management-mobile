@@ -3,7 +3,8 @@ import { Platform, AlertController, ToastController } from '@ionic/angular/stand
 import { Capacitor } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { ApiClient } from './api-client';
-import { firstValueFrom } from 'rxjs';
+import { BehaviorSubject, firstValueFrom } from 'rxjs';
+import { APP_VERSION } from 'src/environments/app-version';
 
 export interface AppUpdateCheckResponse {
   update_available: boolean;
@@ -26,7 +27,9 @@ export class OtaUpdateService {
   private apiClient = inject(ApiClient);
 
   private isChecking = false;
-  private currentVersion = 'builtin';
+  private currentVersion = APP_VERSION;
+  private versionSubject = new BehaviorSubject<string>(APP_VERSION);
+  public readonly version$ = this.versionSubject.asObservable();
 
   /**
    * Inisialisasi OTA Update saat aplikasi dibuka
@@ -43,7 +46,14 @@ export class OtaUpdateService {
 
       // 2. Dapatkan versi aktif saat ini
       const current = await CapacitorUpdater.current();
-      this.currentVersion = current?.bundle?.version || current?.native || 'builtin';
+      const otaVersion = current?.bundle?.version;
+      if (otaVersion && otaVersion !== 'builtin') {
+        this.currentVersion = otaVersion;
+        this.versionSubject.next(`${otaVersion} (OTA)`);
+      } else {
+        this.currentVersion = APP_VERSION;
+        this.versionSubject.next(APP_VERSION);
+      }
       console.log(`🚀 [OTA] Versi bundle aktif saat ini: ${this.currentVersion}`);
 
       // 3. Cek apakah ada update baru dari server backend
@@ -57,7 +67,20 @@ export class OtaUpdateService {
    * Memeriksa pembaruan ke backend
    */
   async checkForUpdate(showNoUpdateToast = false): Promise<void> {
-    if (!Capacitor.isNativePlatform() || this.isChecking) {
+    if (!Capacitor.isNativePlatform()) {
+      if (showNoUpdateToast) {
+        const toast = await this.toastCtrl.create({
+          message: `Mode Browser — Versi aplikasi saat ini v${APP_VERSION}.`,
+          duration: 2500,
+          position: 'bottom',
+          color: 'medium'
+        });
+        await toast.present();
+      }
+      return;
+    }
+
+    if (this.isChecking) {
       return;
     }
 
@@ -176,5 +199,9 @@ export class OtaUpdateService {
 
   getCurrentVersion(): string {
     return this.currentVersion;
+  }
+
+  getDisplayVersion(): string {
+    return this.versionSubject.value;
   }
 }

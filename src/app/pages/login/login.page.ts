@@ -14,6 +14,8 @@ import { AuthService } from 'src/app/services/auth';
 import { Storage } from 'src/app/services/storage';
 import { BranchService } from 'src/app/services/branch.service';
 import { AttendanceService } from 'src/app/services/attendance';
+import { OtaUpdateService } from 'src/app/services/ota-update.service';
+import { APP_VERSION } from 'src/environments/app-version';
 import { BranchSelectModalComponent } from 'src/app/components/branch-select-modal/branch-select-modal.component';
 import { DriverDutySetupModalComponent } from 'src/app/components/driver-duty-setup-modal/driver-duty-setup-modal.component';
 import { Branch, User, OperationalShift } from 'src/app/types/api.types';
@@ -42,6 +44,10 @@ export class LoginPage implements OnInit {
   private alertCtrl = inject(AlertController);
   private branchService = inject(BranchService);
   private attendanceService = inject(AttendanceService);
+  private otaService = inject(OtaUpdateService);
+
+  readonly appVersion$ = this.otaService.version$;
+  readonly fallbackVersion = APP_VERSION;
 
   username = '';
   password = '';

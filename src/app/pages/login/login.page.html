@@ -94,7 +94,7 @@
     <!-- Footer -->
     <div class="login-footer">
       <ion-text color="light">
-        <small>Versi 2.0.0 | © 2026 Adin Crystal</small>
+        <small>Versi {{ (appVersion$ | async) || fallbackVersion }} | © 2026 Adin Crystal</small>
       </ion-text>
     </div>
 

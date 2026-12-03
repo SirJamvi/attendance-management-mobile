@@ -53,8 +53,28 @@
             <h3 class="info-value">{{ getRoleName() }}</h3>
           </div>
         </div>
+
+        <div class="info-row">
+          <ion-icon name="information-circle-outline" color="primary"></ion-icon>
+          <div class="info-text">
+            <p class="info-label">VERSI APLIKASI</p>
+            <h3 class="info-value">Versi {{ (appVersion$ | async) || fallbackVersion }}</h3>
+          </div>
+        </div>
       </ion-card-content>
     </ion-card>
+
+    <ion-button
+      expand="block"
+      fill="outline"
+      color="primary"
+      size="large"
+      class="logout-btn"
+      style="margin-bottom: 10px;"
+      (click)="checkForUpdates()">
+      <ion-icon name="refresh-outline" slot="start"></ion-icon>
+      Cek Pembaruan
+    </ion-button>
 
     <ion-button
       expand="block"

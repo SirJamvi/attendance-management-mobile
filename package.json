@@ -1,6 +1,6 @@
 {
   "name": "attendance-mobile",
-  "version": "0.0.1",
+  "version": "2.1.0",
   "author": "Ionic Framework",
   "homepage": "https://ionicframework.com/",
   "scripts": {
@@ -15,7 +15,10 @@
     "cap:open:android": "npx cap open android",
     "android:dev": "ionic build && npx cap sync android && npx cap open android",
     "android:prod": "ionic build --prod && npx cap sync android && npx cap open android",
-    "ota:pack": "powershell -ExecutionPolicy Bypass -File ./scripts/pack-ota.ps1"
+    "ota:pack": "powershell -ExecutionPolicy Bypass -File ./scripts/pack-ota.ps1",
+    "release:patch": "powershell -ExecutionPolicy Bypass -File ./scripts/bump-version.ps1 -Type patch",
+    "release:minor": "powershell -ExecutionPolicy Bypass -File ./scripts/bump-version.ps1 -Type minor",
+    "release:major": "powershell -ExecutionPolicy Bypass -File ./scripts/bump-version.ps1 -Type major"
   },
   "private": true,
   "dependencies": {

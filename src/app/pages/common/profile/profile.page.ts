@@ -17,10 +17,12 @@ import {
 } from '@ionic/angular/standalone';
 import { Router } from '@angular/router';
 import { AuthService } from 'src/app/services/auth';
+import { OtaUpdateService } from 'src/app/services/ota-update.service';
 import { User } from 'src/app/types/api.types';
+import { APP_VERSION } from 'src/environments/app-version';
 import { BranchBadgeComponent } from 'src/app/components/branch-badge/branch-badge.component';
 import { addIcons } from 'ionicons';
-import { person, mail, briefcase, logOut, storefrontOutline } from 'ionicons/icons';
+import { person, mail, briefcase, logOut, storefrontOutline, informationCircleOutline, refreshOutline } from 'ionicons/icons';
 
 @Component({
   selector: 'app-profile',
@@ -46,13 +48,17 @@ import { person, mail, briefcase, logOut, storefrontOutline } from 'ionicons/ico
 })
 export class ProfilePage implements OnInit {
   user: User | null = null;
+  readonly fallbackVersion = APP_VERSION;
+  readonly appVersion$;
 
   constructor(
     private authService: AuthService,
+    private otaService: OtaUpdateService,
     private router: Router,
     private alertController: AlertController
   ) {
-    addIcons({ person, mail, briefcase, logOut, storefrontOutline });
+    this.appVersion$ = this.otaService.version$;
+    addIcons({ person, mail, briefcase, logOut, storefrontOutline, informationCircleOutline, refreshOutline });
   }
 
   ngOnInit() {
@@ -101,7 +107,14 @@ export class ProfilePage implements OnInit {
     }
   }
 
+  async checkForUpdates() {
+    await this.otaService.checkForUpdate(true);
+  }
+
   getRoleName(): string {
+    if (this.user?.role_label) {
+      return this.user.role_label;
+    }
     if (!this.user?.role) return 'User';
     const roleMap: Record<string, string> = {
       ko: 'Kepala Operasional (KO)',
