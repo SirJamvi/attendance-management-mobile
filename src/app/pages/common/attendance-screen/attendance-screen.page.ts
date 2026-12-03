@@ -34,6 +34,7 @@ import { BranchService } from '../../../services/branch.service';
 import {
   Attendance,
   Branch,
+  CheckinEligibility,
   CheckoutEligibility,
   CheckoutRequirement,
   User,
@@ -88,9 +89,11 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
   isSubmitDisabled = true;
   isSubmitting = false;
 
-  // Driver Gatekeeper Check-Out Eligibility
+  // Gatekeeper Check-In & Check-Out Eligibility
+  checkinEligibility: CheckinEligibility | null = null;
   checkoutEligibility: CheckoutEligibility | null = null;
   isBlockedModalOpen = false;
+  blockedModalTitle = 'Absen pulang terkunci';
   blockedModalMessage = '';
   blockedRequirements: CheckoutRequirement[] = [];
 
@@ -241,6 +244,9 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
   }
 
   get helpText(): string {
+    if (!this.attendanceToday && this.isCheckinLocked) {
+      return 'Selesaikan Opname Stok Pagi dulu sebelum presensi masuk.';
+    }
     if (this.attendanceToday && this.isCheckoutLocked) {
       return 'Selesaikan syarat absen pulang dulu.';
     }
@@ -311,8 +317,15 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
     return this.authService.isKoRole(this.userRole);
   }
 
+  get isCheckinLocked(): boolean {
+    if (this.attendanceToday || !this.checkinEligibility) {
+      return false;
+    }
+    return this.checkinEligibility.can_checkin === false;
+  }
+
   get isCheckoutLocked(): boolean {
-    if (!this.isDriver || !this.checkoutEligibility) {
+    if (!this.checkoutEligibility) {
       return false;
     }
     if (this.checkoutEligibility.bypass_applied) {
@@ -348,6 +361,14 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
           this.currentDayName = response.meta.current_day || '';
           this.hasSevereWarning = !!response.meta.severe_warning;
           this.warningMessage = response.meta.warning_message || '';
+
+          if ('checkin_eligibility' in response.meta) {
+            this.checkinEligibility = response.meta.checkin_eligibility ?? null;
+          }
+
+          if ('checkin_eligibility' in response.meta) {
+            this.checkinEligibility = response.meta.checkin_eligibility ?? null;
+          }
 
           if ('checkout_eligibility' in response.meta) {
             this.checkoutEligibility = response.meta.checkout_eligibility ?? null;
@@ -479,6 +500,24 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
 
   navigateToRequirement(req: CheckoutRequirement) {
     this.isBlockedModalOpen = false;
+    if (
+      req.key === 'kasir_opname_checkin' ||
+      req.key === 'kasir_opname_checkout' ||
+      req.action_slug === 'ko-opname-stok'
+    ) {
+      const isDriverKasir = this.authService.isDriverWithKasir(this.currentUser);
+      const targetPath = isDriverKasir
+        ? '/tabs/driver/kasir-jobs/form/ko-opname-stok'
+        : '/tabs/ko/checksheets/form/ko-opname-stok';
+      const queryParams: Record<string, any> = {
+        mode: isDriverKasir ? 'kasir' : 'ko',
+      };
+      if (req.form_schedule_id) {
+        queryParams['form_schedule_id'] = req.form_schedule_id;
+      }
+      this.router.navigate([targetPath], { queryParams });
+      return;
+    }
     if (req.key === 'vehicle_fuel_inspection' || req.action_slug === 'shared-inspeksi-bensin-armada') {
       const slug = req.action_slug || 'shared-inspeksi-bensin-armada';
       this.router.navigate(['/tabs/driver/inspection/form', slug]);
@@ -496,7 +535,7 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
   }
 
   async submitCheckIn() {
-    if (this.isSubmitDisabled || this.isSubmitting) return;
+    if (this.isSubmitDisabled || this.isCheckinLocked || this.isSubmitting) return;
 
     this.isSubmitting = true;
     const isUnscheduled = this.isDayOff || (!this.isShiftMatch && this.isDriver);
@@ -546,6 +585,18 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
       error: async (err: any) => {
         this.isSubmitting = false;
         await loading.dismiss();
+
+        if (err.status === 422 && err.error?.data?.code === 'KASIR_CHECKIN_OPNAME_BLOCKED') {
+          this.blockedModalTitle = 'Absen masuk terkunci';
+          this.blockedModalMessage =
+            err.error?.message || 'Harap lakukan Opname Stok Pagi terlebih dahulu sebelum check-in.';
+          const allReqs: CheckoutRequirement[] = err.error?.data?.requirements || [];
+          this.blockedRequirements = allReqs.filter((r) => !r.completed);
+          this.checkinEligibility = err.error?.data ?? this.checkinEligibility;
+          this.isBlockedModalOpen = true;
+          return;
+        }
+
         this.showAlert('Gagal', err.error?.message || 'Gagal mengirim data.');
       }
     });
@@ -574,7 +625,12 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
         this.isSubmitting = false;
         await loading.dismiss();
 
-        if (err.status === 422 && err.error?.data?.code === 'DRIVER_CHECKOUT_BLOCKED') {
+        if (
+          err.status === 422 &&
+          (err.error?.data?.code === 'DRIVER_CHECKOUT_BLOCKED' ||
+            err.error?.data?.code === 'KASIR_CHECKOUT_OPNAME_BLOCKED')
+        ) {
+          this.blockedModalTitle = 'Absen pulang terkunci';
           this.blockedModalMessage =
             err.error?.message || 'Absen pulang belum dapat dilakukan sebelum syarat harian terpenuhi.';
           const allReqs: CheckoutRequirement[] = err.error?.data?.requirements || [];

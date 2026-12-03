@@ -69,6 +69,7 @@ export class ChecksheetFormPage implements OnInit {
   private navCtrl = inject(NavController);
 
   slug = '';
+  modeParam: string | null = null;
   isDriverMode = false;
   formScheduleId: number | null = null;
   selectedVehicleId: number | null = null;
@@ -132,6 +133,7 @@ export class ChecksheetFormPage implements OnInit {
     const role = this.authService.getCurrentUserValue()?.role;
 
     const modeParam = qp.get('mode');
+    this.modeParam = modeParam;
     this.isDriverMode = modeParam === 'driver' || (!modeParam && role === 'driver');
 
     const scheduleParam = qp.get('form_schedule_id');
@@ -153,7 +155,13 @@ export class ChecksheetFormPage implements OnInit {
   }
 
   get defaultBackHref(): string {
-    return this.isDriverMode ? '/tabs/driver/inspection' : '/tabs/ko/checksheets';
+    if (this.isDriverMode) {
+      return '/tabs/driver/inspection';
+    }
+    if (this.modeParam === 'kasir') {
+      return '/tabs/driver/kasir-jobs';
+    }
+    return '/tabs/ko/checksheets';
   }
 
   get isGatepassForm(): boolean {

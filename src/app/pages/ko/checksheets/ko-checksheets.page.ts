@@ -20,6 +20,7 @@ import {
 } from 'ionicons/icons';
 
 import { KoOperationsService } from 'src/app/services/ko-operations.service';
+import { AuthService } from 'src/app/services/auth';
 import { BranchService } from 'src/app/services/branch.service';
 import { AudioNotificationService } from 'src/app/services/audio-notification.service';
 import { BranchBadgeComponent } from 'src/app/components/branch-badge/branch-badge.component';
@@ -49,6 +50,7 @@ import {
 })
 export class KoChecksheetsPage implements OnInit, OnDestroy {
   private koService = inject(KoOperationsService);
+  private authService = inject(AuthService);
   private branchService = inject(BranchService);
   private audioService = inject(AudioNotificationService);
   private router = inject(Router);
@@ -95,14 +97,20 @@ export class KoChecksheetsPage implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.selectInitialPhaseByHour();
-    this.branchService.getBranches().subscribe({
-      next: (res) => {
-        if (res?.data && Array.isArray(res.data)) {
-          this.branches = res.data;
-        }
-      },
-      error: () => {}
-    });
+    if (!this.isKasirOnlyMode) {
+      this.branchService.getBranches().subscribe({
+        next: (res) => {
+          if (res?.data && Array.isArray(res.data)) {
+            this.branches = res.data;
+          }
+        },
+        error: () => {}
+      });
+    }
+  }
+
+  get isKasirOnlyMode(): boolean {
+    return this.authService.isDriverWithKasir() || this.todayData?.is_kasir_job_only === true;
   }
 
   onBranchFilterChanged() {
@@ -115,7 +123,9 @@ export class KoChecksheetsPage implements OnInit, OnDestroy {
 
   ionViewWillEnter() {
     this.loadAll();
-    this.startLiveInspectionPolling();
+    if (!this.isKasirOnlyMode) {
+      this.startLiveInspectionPolling();
+    }
   }
 
   ionViewWillLeave() {
@@ -169,16 +179,18 @@ export class KoChecksheetsPage implements OnInit, OnDestroy {
       }
     });
 
-    this.koService.getIncidentalChecksheets().subscribe({
-      next: (res) => {
-        if (res?.success) {
-          this.incidentalData = res.data;
+    if (!this.isKasirOnlyMode) {
+      this.koService.getIncidentalChecksheets().subscribe({
+        next: (res) => {
+          if (res?.success) {
+            this.incidentalData = res.data;
+          }
+        },
+        error: () => {
+          // Non-fatal
         }
-      },
-      error: () => {
-        // Non-fatal
-      }
-    });
+      });
+    }
   }
 
   // ==========================================
@@ -371,24 +383,26 @@ export class KoChecksheetsPage implements OnInit, OnDestroy {
   }
 
   goToAttendance() {
-    this.navCtrl.navigateRoot('/tabs/ko/attendance');
+    this.navCtrl.navigateRoot(this.isKasirOnlyMode ? '/tabs/driver/attendance' : '/tabs/ko/attendance');
   }
 
   openSlotForm(slot: ChecksheetSlot) {
     if (this.isNavigating) return;
     this.isNavigating = true;
 
-    const queryParams: any = { mode: 'ko' };
+    const mode = this.isKasirOnlyMode ? 'kasir' : 'ko';
+    const basePath = this.isKasirOnlyMode ? '/tabs/driver/kasir-jobs/form' : '/tabs/ko/checksheets/form';
+    const queryParams: any = { mode };
     const schedId = slot.form_schedule_id || slot.id;
     if (schedId) queryParams.form_schedule_id = schedId;
 
     console.log('🚀 [KoChecksheets] Navigating to form:', slot.slug, queryParams);
 
-    this.navCtrl.navigateForward(`/tabs/ko/checksheets/form/${slot.slug}`, {
+    this.navCtrl.navigateForward(`${basePath}/${slot.slug}`, {
       queryParams,
     }).catch((err) => {
       console.warn('⚠️ [KoChecksheets] navCtrl navigateForward failed, trying router:', err);
-      return this.router.navigate(['/tabs/ko/checksheets/form', slot.slug], { queryParams });
+      return this.router.navigate([basePath, slot.slug], { queryParams });
     }).finally(() => {
       setTimeout(() => { this.isNavigating = false; }, 800);
     });
@@ -434,7 +448,7 @@ export class KoChecksheetsPage implements OnInit, OnDestroy {
   }
 
   openHistory() {
-    this.navCtrl.navigateForward('/tabs/ko/checksheets/history');
+    this.navCtrl.navigateForward(this.isKasirOnlyMode ? '/tabs/driver/kasir-jobs/history' : '/tabs/ko/checksheets/history');
   }
 
   doRefresh(event: any) {

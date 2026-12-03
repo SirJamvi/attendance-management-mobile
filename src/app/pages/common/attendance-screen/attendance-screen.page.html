@@ -117,8 +117,47 @@
       </div>
     </div>
 
-    <!-- SECTION C: SYARAT ABSEN PULANG (DRIVER) -->
-    <div *ngIf="isDriver && checkoutEligibility" class="ui-card req-card">
+    <!-- SECTION C0: SYARAT ABSEN MASUK (KASIR: OPNAME PAGI) -->
+    <div *ngIf="!attendanceToday && checkinEligibility && checkinEligibility.requirements && checkinEligibility.requirements.length > 0" class="ui-card req-card">
+      <div class="req-header">
+        <div class="ui-card-title">Syarat absen masuk</div>
+        <div class="req-header-badge">
+          <span *ngIf="checkinEligibility.can_checkin" class="ui-badge ok">Siap masuk</span>
+          <span *ngIf="!checkinEligibility.can_checkin" class="ui-badge warn">Wajib Opname</span>
+        </div>
+      </div>
+
+      <div class="req-list">
+        <div
+          *ngFor="let req of checkinEligibility.requirements; let last = last"
+          class="req-row"
+          [class.hairline]="!last"
+          [class.clickable]="!req.completed"
+          (click)="!req.completed && navigateToRequirement(req)">
+          <ion-icon
+            [name]="req.completed ? 'checkmark-circle' : 'alert-circle-outline'"
+            class="req-icon"
+            [class.ok-ic]="req.completed"
+            [class.warn-ic]="!req.completed">
+          </ion-icon>
+          <div class="req-body">
+            <div class="req-title">{{ req.title }}</div>
+            <div class="req-sub">
+              {{ req.message || (req.completed ? 'Sudah terpenuhi' : 'Ketuk untuk mengisi opname sekarang') }}
+            </div>
+          </div>
+          <div class="req-end">
+            <span class="ui-badge" [class.ok]="req.completed" [class.warn]="!req.completed">
+              {{ req.completed ? 'Selesai' : 'Wajib' }}
+            </span>
+            <ion-icon *ngIf="!req.completed" name="chevron-forward-outline" class="req-chevron"></ion-icon>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION C: SYARAT ABSEN PULANG (DRIVER / KASIR) -->
+    <div *ngIf="attendanceToday && checkoutEligibility && checkoutEligibility.requirements && checkoutEligibility.requirements.length > 0" class="ui-card req-card">
       <div class="req-header">
         <div class="ui-card-title">Syarat absen pulang</div>
         <div class="req-header-badge">
@@ -260,6 +299,17 @@
         </ion-textarea>
       </div>
 
+      <!-- Locked Banner Check-In (Kasir Wajib Opname Pagi) -->
+      <div *ngIf="isCheckinLocked" class="locked-banner">
+        <ion-icon name="lock-closed-outline" class="locked-icon"></ion-icon>
+        <div class="locked-text">
+          <div class="locked-title">Absen masuk terkunci</div>
+          <div class="locked-desc">
+            Lakukan Opname Stok Pagi terlebih dahulu (ketuk syarat absen masuk di atas atau lewat Web POS) sebelum presensi masuk.
+          </div>
+        </div>
+      </div>
+
       <!-- Camera View -->
       <div class="camera-container">
         <app-camera-view [photoPreview]="photoData" (photoTaken)="handlePhoto($event)"></app-camera-view>
@@ -282,16 +332,17 @@
           size="large"
           class="ui-btn submit-btn"
           [class.danger]="isDayOff"
-          [disabled]="isSubmitDisabled || isSubmitting"
+          [disabled]="isSubmitDisabled || isCheckinLocked || isSubmitting"
           (click)="submitCheckIn()">
-          <ion-icon slot="start" [name]="isSubmitting ? 'hourglass-outline' : (locationData ? 'send-outline' : 'location-outline')"></ion-icon>
+          <ion-icon slot="start" [name]="isCheckinLocked ? 'lock-closed-outline' : (isSubmitting ? 'hourglass-outline' : (locationData ? 'send-outline' : 'location-outline'))"></ion-icon>
           <ion-spinner *ngIf="isSubmitting" name="crescent" slot="start"></ion-spinner>
-          <span *ngIf="!photoData">Ambil Foto Selfie Dulu</span>
-          <span *ngIf="photoData && !locationData">Menunggu Lokasi GPS...</span>
-          <span *ngIf="photoData && locationData">{{ isDayOff ? 'Ajukan Presensi Darurat' : 'Kirim Presensi Masuk' }}</span>
+          <span *ngIf="isCheckinLocked">Absen Masuk Terkunci (Opname Dulu)</span>
+          <span *ngIf="!isCheckinLocked && !photoData">Ambil Foto Selfie Dulu</span>
+          <span *ngIf="!isCheckinLocked && photoData && !locationData">Menunggu Lokasi GPS...</span>
+          <span *ngIf="!isCheckinLocked && photoData && locationData">{{ isDayOff ? 'Ajukan Presensi Darurat' : 'Kirim Presensi Masuk' }}</span>
         </ion-button>
 
-        <div *ngIf="helpText" class="ui-help" style="margin-top: 8px;">
+        <div *ngIf="helpText" class="ui-help" [class.bad]="isCheckinLocked" style="margin-top: 8px;">
           {{ helpText }}
         </div>
       </div>
@@ -483,7 +534,7 @@
     <ng-template>
       <ion-header>
         <ion-toolbar color="warning">
-          <ion-title class="blocked-modal-title">Absen pulang terkunci</ion-title>
+          <ion-title class="blocked-modal-title">{{ blockedModalTitle }}</ion-title>
           <ion-buttons slot="end">
             <ion-button (click)="isBlockedModalOpen = false" class="blocked-modal-close" aria-label="Tutup">
               <ion-icon name="close-outline"></ion-icon>

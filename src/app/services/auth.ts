@@ -190,6 +190,43 @@ export class AuthService {
     return role === 'ko' || role === 'kasir';
   }
 
+  hasRole(role: string, user?: User | null): boolean {
+    const target = user ?? this.currentUser.value;
+    if (!target) return false;
+    const norm = role.toLowerCase().trim();
+    if (Array.isArray(target.all_roles) && target.all_roles.length > 0) {
+      return target.all_roles.map((r) => String(r).toLowerCase().trim()).includes(norm);
+    }
+    if ((target.role || '').toLowerCase().trim() === norm) {
+      return true;
+    }
+    if (Array.isArray(target.secondary_roles)) {
+      return target.secondary_roles.map((r) => String(r).toLowerCase().trim()).includes(norm);
+    }
+    return false;
+  }
+
+  isDriverWithKasir(user?: User | null): boolean {
+    const target = user ?? this.currentUser.value;
+    if (!target) return false;
+    return (target.role || '').toLowerCase().trim() === 'driver' && this.hasRole('kasir', target);
+  }
+
+  isKasirUser(user?: User | null): boolean {
+    const target = user ?? this.currentUser.value;
+    if (!target) return false;
+    return Boolean(target.is_kasir) || this.hasRole('kasir', target);
+  }
+
+  canAccessKoManagement(user?: User | null): boolean {
+    const target = user ?? this.currentUser.value;
+    if (!target) return false;
+    if (typeof target.can_access_ko_management === 'boolean') {
+      return target.can_access_ko_management;
+    }
+    return this.isKoRole(target.role) && !this.hasRole('driver', target);
+  }
+
   isWebOnlyRole(role?: string | null): boolean {
     return role === 'owner' || role === 'admin';
   }

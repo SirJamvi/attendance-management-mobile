@@ -175,6 +175,27 @@ export const routes: Routes = [
               ),
           },
           {
+            path: 'kasir-jobs',
+            loadComponent: () =>
+              import('./pages/ko/checksheets/ko-checksheets.page').then(
+                (m) => m.KoChecksheetsPage
+              ),
+          },
+          {
+            path: 'kasir-jobs/form/:slug',
+            loadComponent: () =>
+              import('./pages/common/checksheet-form/checksheet-form.page').then(
+                (m) => m.ChecksheetFormPage
+              ),
+          },
+          {
+            path: 'kasir-jobs/history',
+            loadComponent: () =>
+              import('./pages/ko/checksheet-history/ko-checksheet-history.page').then(
+                (m) => m.KoChecksheetHistoryPage
+              ),
+          },
+          {
             path: '',
             redirectTo: 'attendance',
             pathMatch: 'full',

@@ -16,10 +16,11 @@ import {
   people, peopleOutline, cashOutline, cash,
   gridOutline, close, closeOutline, clipboardOutline,
   checkmarkDoneOutline, statsChartOutline, cubeOutline,
-  cardOutline
+  cardOutline, storefrontOutline
 } from 'ionicons/icons';
 import { AuthService } from 'src/app/services/auth';
 import { RadialMenuService, MenuItem } from 'src/app/services/radial-menu.service';
+import { User } from 'src/app/types/api.types';
 
 @Component({
   selector: 'app-tabs',
@@ -34,6 +35,7 @@ import { RadialMenuService, MenuItem } from 'src/app/services/radial-menu.servic
 export class TabsPage implements OnInit, OnDestroy {
 
   userRole = '';
+  currentUser: User | null = null;
   private userSub?: Subscription;
 
   koMenuItems: MenuItem[] = [
@@ -80,15 +82,17 @@ export class TabsPage implements OnInit, OnDestroy {
       people, peopleOutline, cashOutline, cash,
       gridOutline, close, closeOutline, clipboardOutline,
       checkmarkDoneOutline, statsChartOutline, cubeOutline,
-      cardOutline
+      cardOutline, storefrontOutline
     });
   }
 
   ngOnInit() {
     const user = this.authService.getCurrentUserValue();
+    this.currentUser = user;
     this.userRole = user?.role || '';
 
     this.userSub = this.authService.getCurrentUser().subscribe((u) => {
+      this.currentUser = u;
       if (u?.role) {
         this.userRole = u.role;
       }
@@ -111,7 +115,12 @@ export class TabsPage implements OnInit, OnDestroy {
       if (this.isKoRole) {
         items = this.koMenuItems;
       } else if (this.userRole === 'driver') {
-        items = this.driverMenuItems;
+        items = this.authService.isDriverWithKasir(this.currentUser)
+          ? [
+              { label: 'Tugas Kasir', icon: 'storefront-outline', route: '/tabs/driver/kasir-jobs' },
+              ...this.driverMenuItems,
+            ]
+          : this.driverMenuItems;
       }
 
       this.radialMenuService.open(items, (route) => {

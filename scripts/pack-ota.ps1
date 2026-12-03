@@ -1,4 +1,4 @@
-﻿# Script Packaging OTA Bundle untuk Ionic & Capacitor
+# Script Packaging OTA Bundle untuk Ionic & Capacitor
 param (
     [string]$Version = ""
 )

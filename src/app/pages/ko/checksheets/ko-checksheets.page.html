@@ -1,6 +1,6 @@
 <ion-header [translucent]="true">
   <ion-toolbar color="primary">
-    <ion-title>Checksheet KO</ion-title>
+    <ion-title>{{ isKasirOnlyMode ? 'Tugas Kasir' : 'Checksheet KO' }}</ion-title>
     <ion-buttons slot="end">
       <app-branch-badge></app-branch-badge>
       <ion-button (click)="openHistory()" title="Riwayat Checksheet">
@@ -23,8 +23,8 @@
       <input #dateInput type="date" [(ngModel)]="selectedDate" (change)="onDateChange()" (click)="$event.stopPropagation()" />
     </div>
 
-    <!-- Multi-Cabang Filter -->
-    <div class="branch-input-wrap" *ngIf="branches.length > 0">
+    <!-- Multi-Cabang Filter (hanya untuk KO penuh) -->
+    <div class="branch-input-wrap" *ngIf="!isKasirOnlyMode && branches.length > 0">
       <ion-icon name="storefront-outline"></ion-icon>
       <select [(ngModel)]="selectedBranchId" (change)="onBranchFilterChanged()">
         <option [ngValue]="'all'">🏢 Semua Cabang</option>
@@ -57,6 +57,36 @@
     </ion-card-content>
   </ion-card>
 
+  <!-- Tracker Transaksi POS Buku Digital (Per 4 Jam) -->
+  <ion-card *ngIf="todayData?.kasir_transaction_tracker as tracker" class="progress-card" style="margin-top: -4px;">
+    <ion-card-content>
+      <div class="progress-top" style="margin-bottom: 8px;">
+        <div>
+          <p class="progress-subtitle">Transaksi POS Buku Digital (Per 4 Jam)</p>
+          <h2 class="progress-count" style="font-size: 1rem;">
+            {{ tracker.total_transactions }} Transaksi &middot; {{ tracker.summary_text }}
+          </h2>
+        </div>
+        <ion-badge [color]="tracker.passed ? 'success' : (tracker.failed_blocks > 0 ? 'danger' : 'warning')">
+          {{ tracker.passed ? 'Terpenuhi' : (tracker.failed_blocks > 0 ? 'Ada Blok Kosong' : 'Berjalan') }}
+        </ion-badge>
+      </div>
+
+      <div *ngIf="!tracker.has_checked_in" style="font-size: 0.82rem; color: var(--ion-color-medium);">
+        Lakukan presensi masuk terlebih dahulu untuk mengaktifkan pemantauan blok 4 jam transaksi POS.
+      </div>
+
+      <div *ngIf="tracker.has_checked_in && tracker.blocks.length > 0" style="display: flex; flex-wrap: wrap; gap: 6px;">
+        <ion-badge
+          *ngFor="let block of tracker.blocks"
+          [color]="block.passed ? 'success' : (block.status === 'missed' ? 'danger' : (block.status === 'in_progress' ? 'primary' : 'medium'))"
+          style="font-size: 0.72rem; padding: 5px 8px; border-radius: 6px; font-weight: 500;">
+          {{ block.start }}-{{ block.end }}: +{{ block.new_count }} trx (Tot {{ block.cumulative_count }})
+        </ion-badge>
+      </div>
+    </ion-card-content>
+  </ion-card>
+
   <!-- Segment 4 Fase + Insidental -->
   <div *ngIf="todayData?.active_shift" class="shift-info-bar ion-margin-bottom">
     <ion-badge [color]="todayData?.active_shift === 'pagi' ? 'primary' : 'tertiary'" style="font-size: 0.8rem; padding: 6px 12px; border-radius: 8px;">
@@ -78,7 +108,7 @@
     <ion-segment-button value="malam">
       <ion-label>Malam</ion-label>
     </ion-segment-button>
-    <ion-segment-button value="insidental">
+    <ion-segment-button value="insidental" *ngIf="!isKasirOnlyMode">
       <ion-label>Insidental</ion-label>
     </ion-segment-button>
   </ion-segment>

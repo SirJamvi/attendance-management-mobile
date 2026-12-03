@@ -21,6 +21,12 @@ export interface User {
   username: string;
   email: string;
   role: UserRole;
+  secondary_roles?: string[];
+  all_roles?: string[];
+  role_label?: string;
+  is_kasir?: boolean;
+  is_double_job_kasir?: boolean;
+  can_access_ko_management?: boolean;
   branch_id?: number | null;
   branch_name?: string | null;
   phone?: string;
@@ -45,12 +51,20 @@ export interface ApiResponse<T, M = any> {
 // ==========================================
 
 export interface CheckoutRequirement {
-  key: 'vehicle_fuel_inspection' | 'daily_delivery_report' | string;
+  key: 'vehicle_fuel_inspection' | 'daily_delivery_report' | 'kasir_opname_checkin' | 'kasir_opname_checkout' | string;
   title: string;
   completed: boolean;
   status: string;
   action_slug?: string | null;
+  form_schedule_id?: number | null;
   message?: string | null;
+}
+
+export interface CheckinEligibility {
+  date?: string;
+  can_checkin: boolean;
+  required_phase?: string | null;
+  requirements: CheckoutRequirement[];
 }
 
 export interface CheckoutEligibility {
@@ -68,6 +82,7 @@ export interface AttendanceStatusMeta {
   current_day?: string;
   severe_warning?: boolean;
   warning_message?: string;
+  checkin_eligibility?: CheckinEligibility | null;
   checkout_eligibility?: CheckoutEligibility | null;
   duty_branch_id?: number | null;
   duty_branch_name?: string | null;
@@ -181,15 +196,42 @@ export interface ChecksheetSlot {
   vehicles?: ChecksheetVehicleStatus[];
 }
 
+export interface KasirTransactionBlock {
+  block_number: number;
+  label: string;
+  start: string;
+  end: string;
+  new_count: number;
+  cumulative_count: number;
+  status: 'done' | 'in_progress' | 'missed' | 'upcoming' | string;
+  passed: boolean;
+}
+
+export interface KasirTransactionTracker {
+  date: string;
+  has_checked_in: boolean;
+  work_start?: string;
+  work_end?: string;
+  passed: boolean;
+  total_transactions: number;
+  required_blocks: number;
+  completed_blocks: number;
+  failed_blocks: number;
+  blocks: KasirTransactionBlock[];
+  summary_text: string;
+}
+
 export interface ChecksheetTodayData {
   date?: string;
-  branch_id?: number;
+  branch_id?: number | string;
   branch_name?: string;
   active_shift?: 'pagi' | 'siang';
   active_phases?: string[];
   completed_slots: number;
   total_slots: number;
   progress_percent: number;
+  is_kasir_job_only?: boolean;
+  kasir_transaction_tracker?: KasirTransactionTracker | null;
   phases: {
     pagi: ChecksheetSlot[];
     siang: ChecksheetSlot[];
