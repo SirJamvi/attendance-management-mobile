@@ -122,7 +122,21 @@ Dokumen ini berisi seluruh ringkasan arsitektur, basis data, aturan bisnis, dan 
     - `npm run release:minor` $\rightarrow$ Penambahan fitur baru (naikkan angka tengah & reset belakang ke `0`, misal `2.1.0` $\rightarrow$ `2.2.0`).
     - `npm run release:major` $\rightarrow$ Rombak besar / breaking change / wajib update APK native (naikkan angka depan, misal `2.1.0` $\rightarrow$ `3.0.0`).
   - Skrip ini otomatis menyinkronkan `package.json`, `src/environments/app-version.ts` (tampil dinamis di layar **Login** & **Profil** + badge `(OTA)` dari `OtaUpdateService`), dan `android/app/build.gradle` (`versionName` & `versionCode +1`).
-* **Jika ada perubahan Mobile (Live Update OTA tanpa install ulang APK)**:
+* **Perintah Cepat OTA Otomatis (Terminal Lokal Windows — Tanpa cPanel / SSH)**:
+  - **Konfigurasi Lokal**: URL server dan secret OTA disimpan pada file lokal `.env.ota` (gitignored; template tersedia di `.env.ota.example`). Secret dicocokkan dengan `OTA_PUBLISH_SECRET` (atau fallback `BUKU_DIGITAL_SECRET`) via header `X-Ota-Secret` ke endpoint `POST /api/v1/app/publish-ota`.
+  - **Trigger Prompt User `"lakukan ota staging"`**:
+    Antigravity langsung menjalankan di terminal lokal `e:\SYSTEM\attendance-management-mobile`:
+    ```powershell
+    npm run ota:publish:staging -- -Notes "<ringkasan perubahan>"
+    ```
+    *(Otomatis build `--configuration development` agar tetap mengarah ke Staging + pack zip + upload & publish ke Staging + verifikasi `check-update` live).*
+  - **Trigger Prompt User `"lakukan ota prod"`**:
+    Antigravity memastikan versi sudah naik (`release:patch` / `release:minor` / `release:major`) bila ada perubahan `src/` yang belum di-bump, lalu langsung menjalankan di terminal lokal `e:\SYSTEM\attendance-management-mobile`:
+    ```powershell
+    npm run ota:publish:prod -- -Notes "<ringkasan perubahan>"
+    ```
+    *(Otomatis build `--configuration production` agar mengarah ke Production `attendance.eskristalkarawang.com` + pack zip + upload & publish ke Production + verifikasi `check-update` live, lalu git push ke `main`).*
+* **Jika ada perubahan Mobile (Live Update OTA Manual / Fallback CLI Server)**:
   - Edit kode Angular/TypeScript di mobile seperti biasa.
   - Jalankan `npm run release:patch` / `release:minor` / `release:major` sesuai jenis perubahan.
   - Pastikan `npm run build` berhasil tanpa error TypeScript / Angular.
@@ -131,13 +145,14 @@ Dokumen ini berisi seluruh ringkasan arsitektur, basis data, aturan bisnis, dan 
     npm run ota:pack
     ```
     *(Menghasilkan bundle zip web super ringan ~0.8 MB di `dist-ota/bundle-<versi>.zip`)*.
-  - Unggah file zip tersebut ke server backend (`storage/app/ota/`) dan jalankan publish:
+  - Unggah file zip tersebut ke server backend (`storage/app/ota/`) dan jalankan publish (atau otomatis via `npm run ota:publish:prod`):
     ```bash
     php artisan app:publish-ota <versi> --zip="storage/app/ota/bundle-<versi>.zip" --notes="<Catatan perbaikan fitur>"
     ```
   - Push kode mobile ke branch `main`.
   - *Hasil*: Seluruh Driver dan KO otomatis menerima fitur baru di latar belakang saat membuka aplikasi tanpa perlu install ulang / update APK Play Store.
-  - *(Khusus jika ada update native skala besar seperti penambahan plugin hardware baru / izin Android baru, gunakan opsi `--force-native`)*:
-    ```bash
-    php artisan app:publish-ota <versi> --force-native --notes="Pembaruan besar sistem. Silakan update APK."
+  - *(Khusus jika ada update native skala besar seperti penambahan plugin hardware baru / izin Android baru, gunakan opsi `-ForceNative` atau `--force-native`)*:
+    ```powershell
+    npm run ota:publish:prod -- -ForceNative -Notes "Pembaruan besar sistem. Silakan update APK."
+    # atau di server: php artisan app:publish-ota <versi> --force-native --notes="Pembaruan besar sistem. Silakan update APK."
     ```

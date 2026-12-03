@@ -16,6 +16,9 @@
     "android:dev": "ionic build && npx cap sync android && npx cap open android",
     "android:prod": "ionic build --prod && npx cap sync android && npx cap open android",
     "ota:pack": "powershell -ExecutionPolicy Bypass -File ./scripts/pack-ota.ps1",
+    "ota:publish:staging": "powershell -ExecutionPolicy Bypass -File ./scripts/publish-ota.ps1 -Target staging",
+    "ota:publish:prod": "powershell -ExecutionPolicy Bypass -File ./scripts/publish-ota.ps1 -Target prod",
+    "ota:publish": "powershell -ExecutionPolicy Bypass -File ./scripts/publish-ota.ps1 -Target prod",
     "release:patch": "powershell -ExecutionPolicy Bypass -File ./scripts/bump-version.ps1 -Type patch",
     "release:minor": "powershell -ExecutionPolicy Bypass -File ./scripts/bump-version.ps1 -Type minor",
     "release:major": "powershell -ExecutionPolicy Bypass -File ./scripts/bump-version.ps1 -Type major"
