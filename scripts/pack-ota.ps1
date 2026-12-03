@@ -13,12 +13,12 @@ if (-not $Version) {
 }
 
 Write-Host "==========================================" -ForegroundColor Cyan
-Write-Host "📦 Memulai Packaging Bundle OTA v$Version" -ForegroundColor Cyan
+Write-Host "[OTA] Memulai Packaging Bundle OTA v$Version" -ForegroundColor Cyan
 Write-Host "==========================================" -ForegroundColor Cyan
 
 # 1. Pastikan build web ada
 if (-not (Test-Path "www/index.html")) {
-    Write-Host "⚠️  Folder 'www' belum dibuild. Menjalankan 'npm run build'..." -ForegroundColor Yellow
+    Write-Host "[WARN] Folder 'www' belum dibuild. Menjalankan 'npm run build'..." -ForegroundColor Yellow
     npm run build
 }
 
@@ -36,19 +36,19 @@ if (Test-Path $zipFilePath) {
 }
 
 # 3. Zip seluruh file di dalam folder www (file langsung di root zip)
-Write-Host "🗜️  Mengompres berkas dari folder www ke $zipFilePath..." -ForegroundColor Green
+Write-Host "[ZIP] Mengompres berkas dari folder www ke $zipFilePath..." -ForegroundColor Green
 Compress-Archive -Path "www/*" -DestinationPath $zipFilePath -Force
 
 $zipSize = (Get-Item $zipFilePath).Length / 1MB
 $checksum = (Get-FileHash -Path $zipFilePath -Algorithm SHA256).Hash
 
 Write-Host ""
-Write-Host "✅ BUNDLE OTA BERHASIL DIBUAT!" -ForegroundColor Green
-Write-Host "   Nama File : $zipFileName"
-Write-Host "   Ukuran    : $([math]::Round($zipSize, 2)) MB"
-Write-Host "   SHA-256   : $checksum"
-Write-Host "   Lokasi    : $zipFilePath"
+Write-Host "[OK] BUNDLE OTA BERHASIL DIBUAT!" -ForegroundColor Green
+Write-Host "     Nama File : $zipFileName"
+Write-Host "     Ukuran    : $([math]::Round($zipSize, 2)) MB"
+Write-Host "     SHA-256   : $checksum"
+Write-Host "     Lokasi    : $zipFilePath"
 Write-Host ""
-Write-Host "🚀 Cara mempublikasikan ke backend:" -ForegroundColor Cyan
+Write-Host "[PUBLISH] Cara mempublikasikan ke backend:" -ForegroundColor Cyan
 Write-Host "   php artisan app:publish-ota $Version --zip=`"$zipFilePath`" --notes=`"Pembaruan fitur v$Version`"" -ForegroundColor White
 Write-Host "==========================================" -ForegroundColor Cyan
