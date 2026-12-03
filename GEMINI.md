@@ -1,6 +1,6 @@
 # 📋 Attendance & Operations Management (Mobile & Backend)
 > **Konteks Proyek & Aturan Tetap untuk Antigravity AI**  
-> Terakhir diperbarui: 22 November 2026
+> Terakhir diperbarui: 3 Desember 2026
 
 Dokumen ini berisi seluruh ringkasan arsitektur, basis data, aturan bisnis, dan fitur yang telah diimplementasikan. File ini dibaca otomatis di setiap room baru untuk menghemat token dan menjaga konsistensi kode.
 
@@ -21,7 +21,7 @@ Dokumen ini berisi seluruh ringkasan arsitektur, basis data, aturan bisnis, dan 
 ## 2. Aturan Penting Database Ganda & SSO Multi-Tenant
 
 1. **Koneksi `mysql` (Lokal Absensi)**:
-   - Tabel: `form_submissions`, `forms`, `form_schedules`, `form_answers`, `deliveries`, `attendances`, `shifts`, `vehicles`.
+   - Tabel: `form_submissions`, `forms`, `form_schedules`, `form_answers`, `deliveries`, `attendances`, `shifts`, `vehicles`, `user_payroll_configs`.
 2. **Koneksi `buku_digital` (Pusat SSO)**:
    - Tabel: `users`, `roles`, `branches`.
    - Scope Multi-Tenant: `BUKU_DIGITAL_BUSINESS_ID=10`.
@@ -80,6 +80,24 @@ Dokumen ini berisi seluruh ringkasan arsitektur, basis data, aturan bisnis, dan 
 
 ---
 
+### C. Rangkap Jabatan (`Driver + Kasir` & `KO + Kasir`), Payroll Dinamis, & Gatekeeper Opname Kasir
+* **Sumber Role Rangkap (`secondary_roles`)**:
+  - Diatur dari Buku Digital (`buku_digital.users.secondary_roles` JSON array); sistem Absensi & Mobile membaca otomatis secara read-only (`User::allRoles()`, `hasRole()`, `isKasir()`, `isDriverWithKasir()`, `isDoubleJobKasir()`, `canAccessKoManagement()`).
+* **Pemisahan Menu Mobile `Driver + Kasir`**:
+  - Driver yang memiliki role tambahan `kasir` mendapat menu **`Tugas Kasir`** (`/tabs/driver/kasir-jobs`) berisi 3 job checksheet kasir (`ko-opname-stok`, `ko-followup-kasbon`, `kasir-closing-pos`) + **Tracker Transaksi POS 4-Jam**, **TANPA** akses fitur manajemen KO (Approval Driver, Validasi Kartu Nama, Gate-Pass, Mutasi Cabang, Verifikasi Inspeksi Motor, KPI KO).
+* **Validasi 4 Job Kasir & Upah Rangkap Dinamis Per User**:
+  - Upah rangkap per user disimpan di tabel lokal `user_payroll_configs.double_job_daily_wage` (diatur per user lewat menu **Laporan Gaji / Payroll**).
+  - Tarif rangkap cair (maks 1x per tanggal unik) jika **seluruh 4 job kasir** hari itu terpenuhi:
+    1. **Transaksi POS (`buku_digital.transactions`)**: Setiap blok **4 jam** kerja sejak check-in wajib ada minimal `+1` transaksi baru (`created_by = user_id`, `type = 'sale'`, non-void).
+    2. **Opname Stok (`ko-opname-stok`)**: Seluruh slot fase aktif terpenuhi (Mobile atau two-way sync `opname_sessions` POS).
+    3. **Follow-Up Kasbon (`ko-followup-kasbon`)**: Minimal 1x submission hari tersebut.
+    4. **Closing POS (`kasir-closing-pos`)**: Minimal 1x submission valid (`actual_cash_drawer` tidak null).
+  - Jika salah satu dari 4 job tidak terpenuhi, upah hari tersebut otomatis **fallback ke upah shift/role bawaan sistem**.
+* **Gatekeeper Opname Pagi & Sore untuk Role Kasir (`KasirOpnameGatekeeperService`)**:
+  - Seluruh user ber-role `kasir` (Kasir murni, `KO + Kasir`, `Driver + Kasir`) **wajib menyelesaikan Opname Stok Pagi** sebelum bisa **Check-In**, dan **wajib menyelesaikan Opname Stok Sore** sebelum bisa **Check-Out** (mendukung input via Mobile maupun two-way sync `opname_sessions` Web POS, serta tetap mendukung bypass KO/Owner & cuti).
+
+---
+
 ## 4. Alur Kerja & Deploy Standar
 
 * **Otomatisasi Deploy Staging via FTP (`staging.resdigaza.my.id`)**:
@@ -96,8 +114,15 @@ Dokumen ini berisi seluruh ringkasan arsitektur, basis data, aturan bisnis, dan 
   php artisan route:clear
   php artisan cache:clear
   ```
+* **Otomatisasi Versi Aplikasi Mobile (Semantic Versioning — WAJIB Tanpa Perintah User)**:
+  - Setiap kali Antigravity membuat perubahan kode pada `attendance-management-mobile`, sebelum menjalankan `npm run build`, `npm run ota:pack`, atau `git push`, Antigravity **WAJIB OTOMATIS** menaikkan versi sesuai tingkat perubahan melalui skrip `scripts/bump-version.ps1`:
+    - `npm run release:patch` $\rightarrow$ Bug fix / perubahan tampilan atau teks ringan (naikkan angka belakang, misal `2.1.0` $\rightarrow$ `2.1.1`).
+    - `npm run release:minor` $\rightarrow$ Penambahan fitur baru (naikkan angka tengah & reset belakang ke `0`, misal `2.1.0` $\rightarrow$ `2.2.0`).
+    - `npm run release:major` $\rightarrow$ Rombak besar / breaking change / wajib update APK native (naikkan angka depan, misal `2.1.0` $\rightarrow$ `3.0.0`).
+  - Skrip ini otomatis menyinkronkan `package.json`, `src/environments/app-version.ts` (tampil dinamis di layar **Login** & **Profil** + badge `(OTA)` dari `OtaUpdateService`), dan `android/app/build.gradle` (`versionName` & `versionCode +1`).
 * **Jika ada perubahan Mobile (Live Update OTA tanpa install ulang APK)**:
   - Edit kode Angular/TypeScript di mobile seperti biasa.
+  - Jalankan `npm run release:patch` / `release:minor` / `release:major` sesuai jenis perubahan.
   - Pastikan `npm run build` berhasil tanpa error TypeScript / Angular.
   - Jalankan packaging bundle OTA di terminal mobile:
     ```bash
