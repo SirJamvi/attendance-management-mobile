@@ -50,7 +50,9 @@ Dokumen ini berisi seluruh ringkasan arsitektur, basis data, aturan bisnis, dan 
   - Status awal `pending` menunggu persetujuan KO.
 * **Foto Kartu Nama & Bukti Pengiriman**:
   - Driver bisa memilih **Kamera** atau **Galeri HP**.
-  - **Validasi EXIF Usia Foto**: Jika foto galeri berumur **> 7 hari**, sistem otomatis menolak foto demi mencegah kecurangan bukti usang. Foto tanpa EXIF (unduhan WA) diizinkan dengan notifikasi tanggal hari ini.
+  - **Validasi EXIF Usia Foto**:
+    - **Kartu Nama (`delivery-proof`)**: Maksimal **hari kemarin (H-1)** berdasarkan kalender lokal & **wajib memiliki tanggal EXIF asli** (foto tanpa EXIF seperti screenshot/unduhan WA otomatis ditolak).
+    - **Bukti Pengiriman (`bulk-delivery`)**: Maksimal **7 hari**; foto tanpa EXIF diizinkan dengan notifikasi tanggal hari ini.
 * **Gatekeeper Pulang**:
   - Driver tidak bisa absen pulang jika target ritase belum tercapai, kecuali diberi **Bypass Checkout** oleh KO (`checkout_bypass_approved`).
 

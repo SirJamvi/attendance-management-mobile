@@ -1,4 +1,4 @@
-﻿# Script Bump Versi Semantic Versioning (MAJOR.MINOR.PATCH)
+# Script Bump Versi Semantic Versioning (MAJOR.MINOR.PATCH)
 # Menyinkronkan package.json, src/environments/app-version.ts, dan android/app/build.gradle
 param (
     [ValidateSet("patch", "minor", "major")]

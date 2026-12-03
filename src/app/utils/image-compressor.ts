@@ -68,6 +68,9 @@ export interface DetailedPhotoResult {
   hasExifDate: boolean;
   isOlderThan7Days: boolean;
   daysAgo: number;
+  calendarDaysAgo: number;
+  isOlderThanYesterday: boolean;
+  isFutureDate: boolean;
 }
 
 /**
@@ -135,17 +138,26 @@ export async function captureDetailedPhoto(
   let photoDate: Date | null = null;
   const exif = photo.exif;
   if (exif) {
-    const rawDate = exif.DateTimeOriginal || exif.DateTimeDigitized || exif.DateTime || exif.DateCreated;
+    const rawDate = exif.DateTimeOriginal || exif.DateTimeDigitized || exif.DateTime || exif.DateCreated || exif.GPSDateStamp;
     photoDate = parseExifDate(rawDate);
   }
 
   let daysAgo = 0;
   let isOlderThan7Days = false;
+  let calendarDaysAgo = 0;
+  let isOlderThanYesterday = false;
+  let isFutureDate = false;
   if (photoDate) {
     const now = new Date();
     const diffMs = now.getTime() - photoDate.getTime();
     daysAgo = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
     isOlderThan7Days = daysAgo > 7;
+
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const photoDayStart = new Date(photoDate.getFullYear(), photoDate.getMonth(), photoDate.getDate());
+    calendarDaysAgo = Math.round((todayStart.getTime() - photoDayStart.getTime()) / (1000 * 60 * 60 * 24));
+    isFutureDate = calendarDaysAgo < 0;
+    isOlderThanYesterday = calendarDaysAgo > 1;
   }
 
   const compressedDataUrl = await compressImageDataUrl(photo.dataUrl, maxWidth, quality);
@@ -156,6 +168,9 @@ export async function captureDetailedPhoto(
     hasExifDate: photoDate !== null,
     isOlderThan7Days,
     daysAgo,
+    calendarDaysAgo,
+    isOlderThanYesterday,
+    isFutureDate,
   };
 }
 

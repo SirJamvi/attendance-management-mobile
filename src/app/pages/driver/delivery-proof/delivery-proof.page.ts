@@ -200,7 +200,7 @@ export class DeliveryProofPage implements OnInit {
   async takePicture() {
     const actionSheet = await this.actionSheetCtrl.create({
       header: 'Foto Bukti Kartu Nama',
-      subHeader: 'Foto wajib diambil tidak lebih dari 1 minggu yang lalu',
+      subHeader: 'Foto galeri wajib asli kamera HP (hari ini atau kemarin)',
       buttons: [
         {
           text: 'Ambil Foto Kamera',
@@ -240,25 +240,42 @@ export class DeliveryProofPage implements OnInit {
 
       if (!detailed) return;
 
-      // Validasi batas umur foto maksimal 7 hari jika dari galeri
+      // Validasi ketat foto galeri kartu nama: wajib EXIF asli, maksimal hari kemarin (H-1)
       if (source === CameraSource.Photos) {
-        if (detailed.hasExifDate && detailed.isOlderThan7Days) {
+        if (!detailed.hasExifDate) {
           const alert = await this.alertCtrl.create({
-            header: 'Foto Melebihi 7 Hari',
-            subHeader: `Foto terdeteksi diambil ${detailed.daysAgo} hari yang lalu`,
-            message: 'Sistem menolak foto yang diambil lebih dari 1 minggu yang lalu untuk menjaga keaslian data kartu nama. Harap ambil foto terbaru atau potret langsung menggunakan kamera.',
+            header: 'Foto Tidak Memiliki Tanggal Asli',
+            subHeader: 'Bukti tanpa metadata tanggal (screenshot / unduhan WA / editan) tidak diizinkan',
+            message: 'Untuk menjaga keaslian data kartu nama, galeri hanya menerima foto asli jepretan kamera HP maksimal hari kemarin. Silakan pilih foto asli atau potret langsung menggunakan kamera.',
             buttons: ['Mengerti']
           });
           await alert.present();
           return;
         }
 
-        if (!detailed.hasExifDate) {
-          await this.showToast('Foto tidak memiliki tanggal asli (misal: unduhan WA / screenshot). Tanggal dicatat hari ini.', 'warning');
-        } else {
-          const labelHari = detailed.daysAgo === 0 ? 'hari ini' : `${detailed.daysAgo} hari lalu`;
-          await this.showToast(`Foto galeri valid (diambil ${labelHari}).`, 'success');
+        if (detailed.isFutureDate) {
+          const alert = await this.alertCtrl.create({
+            header: 'Tanggal Foto Tidak Valid',
+            message: 'Tanggal pada foto terdeteksi di masa depan. Harap periksa tanggal perangkat Anda atau potret langsung menggunakan kamera.',
+            buttons: ['Mengerti']
+          });
+          await alert.present();
+          return;
         }
+
+        if (detailed.isOlderThanYesterday) {
+          const alert = await this.alertCtrl.create({
+            header: 'Foto Melebihi Batas Kemarin',
+            subHeader: `Foto terdeteksi diambil ${detailed.calendarDaysAgo} hari yang lalu`,
+            message: 'Bukti kartu nama dari galeri maksimal diambil hari kemarin (H-1). Harap ambil foto terbaru atau potret langsung menggunakan kamera.',
+            buttons: ['Mengerti']
+          });
+          await alert.present();
+          return;
+        }
+
+        const labelHari = detailed.calendarDaysAgo === 0 ? 'hari ini' : 'kemarin';
+        await this.showToast(`Foto galeri valid (diambil ${labelHari}).`, 'success');
       }
 
       this.previewImage = detailed.dataUrl;
