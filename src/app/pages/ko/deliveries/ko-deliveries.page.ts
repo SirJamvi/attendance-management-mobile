@@ -23,7 +23,7 @@ import {
 import { KoOperationsService } from 'src/app/services/ko-operations.service';
 import { BranchService } from 'src/app/services/branch.service';
 import { BranchBadgeComponent } from 'src/app/components/branch-badge/branch-badge.component';
-import { Branch, KoDeliveryItem, PosCrossCheckDriver } from 'src/app/types/api.types';
+import { Branch, DriverDepartureTrip, KoDeliveryItem, PosCrossCheckDriver } from 'src/app/types/api.types';
 
 export interface DriverDeliveryGroup {
   driver_id: number;
@@ -70,8 +70,8 @@ export class KoDeliveriesPage implements OnInit {
   private loadingCtrl = inject(LoadingController);
   private toastCtrl = inject(ToastController);
 
-  // Approval Center Hub: 'hub' | 'deliveries' | 'business_cards' | 'inspections'
-  activeHubView: 'hub' | 'deliveries' | 'business_cards' | 'inspections' = 'hub';
+  // Approval Center Hub: 'hub' | 'deliveries' | 'business_cards' | 'inspections' | 'trip_confirmations'
+  activeHubView: 'hub' | 'deliveries' | 'business_cards' | 'inspections' | 'trip_confirmations' = 'hub';
 
   selectedDate = this.getTodayDateString();
 
@@ -107,6 +107,19 @@ export class KoDeliveriesPage implements OnInit {
   inspectionVehicles: any[] = [];
   isLoadingInspections = false;
   inspectionStatusFilter: 'pending' | 'verified' | '' = 'pending';
+
+  // Fokus 4: Monitoring Konfirmasi Berangkat & Terpal Trip POS
+  tripConfirmations: DriverDepartureTrip[] = [];
+  tripSummary = {
+    total_trips: 0,
+    confirmed_count: 0,
+    on_time_count: 0,
+    late_count: 0,
+    pending_count: 0,
+    avg_prep_minutes: 0,
+  };
+  isLoadingTripConfirmations = false;
+  tripConfirmationsError = '';
 
   // Group Detail Modal
   isGroupModalOpen = false;
@@ -155,6 +168,8 @@ export class KoDeliveriesPage implements OnInit {
       this.loadBusinessCards();
     } else if (this.activeHubView === 'inspections') {
       this.loadInspections();
+    } else if (this.activeHubView === 'trip_confirmations') {
+      this.loadTripConfirmations();
     }
   }
 
@@ -246,9 +261,22 @@ export class KoDeliveriesPage implements OnInit {
       },
       error: () => {}
     });
+
+    // 4. Ambil summary konfirmasi berangkat & terpal trip POS
+    this.koService.getTripConfirmations({ date: this.selectedDate, branch_id: this.selectedBranchId }).subscribe({
+      next: (res) => {
+        if (res?.success && res.data) {
+          this.tripConfirmations = Array.isArray(res.data.trips) ? res.data.trips : [];
+          if (res.data.summary) {
+            this.tripSummary = res.data.summary;
+          }
+        }
+      },
+      error: () => {}
+    });
   }
 
-  openHubSection(section: 'deliveries' | 'business_cards' | 'inspections') {
+  openHubSection(section: 'deliveries' | 'business_cards' | 'inspections' | 'trip_confirmations') {
     this.activeHubView = section;
     if (section === 'deliveries') {
       this.loadDeliveries();
@@ -256,7 +284,36 @@ export class KoDeliveriesPage implements OnInit {
       this.loadBusinessCards();
     } else if (section === 'inspections') {
       this.loadInspections();
+    } else if (section === 'trip_confirmations') {
+      this.loadTripConfirmations();
     }
+  }
+
+  loadTripConfirmations(event?: any) {
+    if (!event) {
+      this.isLoadingTripConfirmations = true;
+    }
+    this.tripConfirmationsError = '';
+
+    this.koService.getTripConfirmations({ date: this.selectedDate, branch_id: this.selectedBranchId }).subscribe({
+      next: (res) => {
+        this.isLoadingTripConfirmations = false;
+        if (event) event.target.complete();
+        if (res?.success && res.data) {
+          this.tripConfirmations = Array.isArray(res.data.trips) ? res.data.trips : [];
+          if (res.data.summary) {
+            this.tripSummary = res.data.summary;
+          }
+        } else {
+          this.tripConfirmationsError = res?.message || 'Gagal memuat konfirmasi trip.';
+        }
+      },
+      error: (err) => {
+        this.isLoadingTripConfirmations = false;
+        if (event) event.target.complete();
+        this.tripConfirmationsError = err?.error?.message || 'Gagal memuat konfirmasi trip.';
+      }
+    });
   }
 
   backToHub() {
@@ -857,6 +914,8 @@ export class KoDeliveriesPage implements OnInit {
       this.loadBusinessCards(event);
     } else if (this.activeHubView === 'inspections') {
       this.loadInspections(event);
+    } else if (this.activeHubView === 'trip_confirmations') {
+      this.loadTripConfirmations(event);
     }
   }
 

@@ -32,6 +32,28 @@
       </div>
     </div>
 
+    <!-- BANNER KONFIRMASI BERANGKAT & TERPAL DRIVER -->
+    <div *ngIf="isDriver && pendingDepartureTrips.length > 0"
+         class="ui-card trip-alert-banner"
+         (click)="openTripConfirmation(pendingDepartureTrips[0].delivery_trip_code)">
+      <div class="trip-alert-row">
+        <div class="trip-alert-ic">
+          <ion-icon name="cube-outline"></ion-icon>
+        </div>
+        <div class="trip-alert-body">
+          <div class="trip-alert-title">
+            {{ pendingDepartureTrips.length }} Trip Menunggu Konfirmasi Berangkat
+          </div>
+          <div class="trip-alert-sub">
+            {{ pendingDepartureTrips[0].delivery_trip_code }} • {{ pendingDepartureTrips[0].total_balls }} bal
+            ({{ pendingDepartureTrips[0].order_count }} toko) •
+            {{ pendingDepartureTrips[0].is_tarpaulin_required ? 'Wajib Terpal & Foto' : 'Foto Muatan (≥18:00)' }}
+          </div>
+        </div>
+        <ion-icon name="chevron-forward-outline" class="trip-alert-arrow"></ion-icon>
+      </div>
+    </div>
+
     <!-- SECTION A: PERINGATAN EVALUASI -->
     <div *ngIf="hasSevereWarning" class="ui-card warning-card">
       <div class="warning-card-inner">

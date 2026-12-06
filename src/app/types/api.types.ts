@@ -641,3 +641,94 @@ export interface BusinessCardSubmission {
   created_at: string;
   status?: 'valid' | 'flagged_duplicate' | 'rejected' | string;
 }
+
+// ==========================================
+// DRIVER — KONFIRMASI BERANGKAT & TERPAL TRIP POS
+// ==========================================
+
+export interface DriverTripOrderPreview {
+  pos_transaction_id: number;
+  invoice_number: string;
+  customer_name: string;
+  customer_address?: string | null;
+  total_balls: number;
+  qty_20kg: number;
+  qty_15kg: number;
+  qty_10kg: number;
+  qty_5kg: number;
+  payment_method: string;
+  payment_status: string;
+  total_amount: number;
+  transaction_time: string;
+}
+
+export interface DriverTripConfirmationRecord {
+  id: number;
+  delivery_trip_code: string;
+  confirmed_at: string | null;
+  confirmed_at_wib?: string | null;
+  prep_duration_minutes: number;
+  sla_status: 'on_time' | 'late';
+  is_tarpaulin_required: boolean;
+  tarpaulin_checked: boolean;
+  photo_url: string | null;
+  notes?: string | null;
+}
+
+export interface DriverDepartureTrip {
+  delivery_trip_code: string;
+  is_batch: boolean;
+  business_id?: number | null;
+  branch_id?: number | null;
+  driver_id: number;
+  driver_name?: string;
+  branch_name?: string;
+  trip_date: string;
+  pos_created_at: string;
+  pos_created_at_wib: string;
+  elapsed_minutes: number;
+  sla_max_minutes: number;
+  is_tarpaulin_required: boolean;
+  tarpaulin_rule_note: string;
+  order_count: number;
+  total_balls: number;
+  qty_20kg: number;
+  qty_15kg: number;
+  qty_10kg: number;
+  qty_5kg: number;
+  total_weight_kg: number;
+  total_amount: number;
+  orders: DriverTripOrderPreview[];
+  is_confirmed: boolean;
+  status: 'pending' | 'on_time' | 'late';
+  confirmation?: DriverTripConfirmationRecord | null;
+}
+
+export interface DriverPendingTripsResponse {
+  date: string;
+  server_time_wib: string;
+  tarpaulin_optional_after_hour: number;
+  sla_max_minutes: number;
+  pos_available: boolean;
+  total_trips: number;
+  pending_count: number;
+  confirmed_count: number;
+  pending_trips: DriverDepartureTrip[];
+  trips?: DriverDepartureTrip[];
+}
+
+export interface KoTripConfirmationsResponse {
+  date: string;
+  branch_id: number | 'all';
+  branch_name: string;
+  pos_available: boolean;
+  summary: {
+    total_trips: number;
+    confirmed_count: number;
+    on_time_count: number;
+    late_count: number;
+    pending_count: number;
+    avg_prep_minutes: number;
+  };
+  trips: DriverDepartureTrip[];
+}

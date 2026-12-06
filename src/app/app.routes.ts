@@ -133,6 +133,13 @@ export const routes: Routes = [
               ),
           },
           {
+            path: 'trip-confirmation',
+            loadComponent: () =>
+              import('./pages/driver/trip-confirmation/trip-confirmation.page').then(
+                (m) => m.TripConfirmationPage
+              ),
+          },
+          {
             path: 'customers',
             loadComponent: () =>
               import('./pages/driver/customer-list/customer-list.page').then(

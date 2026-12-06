@@ -146,20 +146,25 @@
             </div>
           </div>
 
-          <!-- Pilar 2: Operasional (Inspeksi & Bal) (40%) -->
+          <!-- Pilar 2: Operasional (Inspeksi, Bal & Terpal) (40%) -->
           <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
               <div style="display: flex; align-items: center; gap: 6px;">
                 <ion-icon name="cube-outline" color="secondary"></ion-icon>
-                <strong style="font-size: 12.5px; color: #1e293b;">2. Operasional Inspeksi & Bal (40%)</strong>
+                <strong style="font-size: 12.5px; color: #1e293b;">2. Operasional &amp; Terpal (40%)</strong>
               </div>
               <ion-badge color="secondary" style="font-size: 0.8rem; font-weight: 700;">
                 {{ kpi.pillar_operations.score | number:'1.0-1' }} / 40 Poin
               </ion-badge>
             </div>
             <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; font-size: 11.5px; color: #475569;">
-              <div>• Cek Motor: <strong>{{ kpi.pillar_operations.days_hit_2_inspections }} hari</strong> ({{ kpi.pillar_operations.inspection_score }} poin)</div>
-              <div>• Bal: <strong>{{ kpi.pillar_operations.total_balls }}/{{ kpi.pillar_operations.target_balls }} bal</strong> ({{ kpi.pillar_operations.delivery_score }} poin)</div>
+              <div>• Cek Motor (15%): <strong>{{ kpi.pillar_operations.days_hit_2_inspections }} hari</strong> ({{ kpi.pillar_operations.inspection_score }} poin)</div>
+              <div>• Bal (15%): <strong>{{ kpi.pillar_operations.total_balls }}/{{ kpi.pillar_operations.target_balls }} bal</strong> ({{ kpi.pillar_operations.delivery_score }} poin)</div>
+            </div>
+            <div *ngIf="kpi.pillar_operations.departure_score !== undefined" style="font-size: 11.5px; color: #475569; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #cbd5e1;">
+              • Berangkat &amp; Terpal (10%):
+              <strong>{{ kpi.pillar_operations.departure_on_time_trips ?? 0 }}/{{ kpi.pillar_operations.departure_total_trips ?? 0 }} tepat waktu</strong>
+              ({{ kpi.pillar_operations.departure_score }} poin<ng-container *ngIf="(kpi.pillar_operations.departure_avg_prep_minutes ?? 0) > 0">, avg {{ kpi.pillar_operations.departure_avg_prep_minutes }} mnt</ng-container>)
             </div>
           </div>
 

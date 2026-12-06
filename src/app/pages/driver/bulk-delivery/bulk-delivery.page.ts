@@ -1,6 +1,8 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import {
   IonContent, IonHeader, IonTitle, IonToolbar, IonButtons, IonButton,
   IonCard, IonCardHeader, IonCardTitle, IonCardSubtitle, IonCardContent,
@@ -23,10 +25,12 @@ import { CameraDirection, CameraSource } from '@capacitor/camera';
 
 import { DriverOperationsService } from 'src/app/services/driver-operations.service';
 import { AttendanceService } from 'src/app/services/attendance';
+import { TripConfirmationService } from 'src/app/services/trip-confirmation.service';
 import { BranchBadgeComponent } from 'src/app/components/branch-badge/branch-badge.component';
 import { captureCompressedPhoto, captureDetailedPhoto } from 'src/app/utils/image-compressor';
 import {
   DriverDeliveryHistoryData,
+  DriverDepartureTrip,
   DriverPosOrdersResponse,
   KoDeliveryItem,
   PosOrderDeliveryItem,
@@ -50,13 +54,18 @@ import {
     IonInput, IonTextarea
   ]
 })
-export class DriverBulkDeliveryPage implements OnInit {
+export class DriverBulkDeliveryPage implements OnInit, OnDestroy {
   private driverService = inject(DriverOperationsService);
   private attendanceService = inject(AttendanceService);
+  private tripConfirmationService = inject(TripConfirmationService);
+  private router = inject(Router);
   private loadingCtrl = inject(LoadingController);
   private toastCtrl = inject(ToastController);
   private actionSheetCtrl = inject(ActionSheetController);
   private alertCtrl = inject(AlertController);
+
+  private subs = new Subscription();
+  pendingDepartureTrips: DriverDepartureTrip[] = [];
 
   activeTab: 'pos_orders' | 'manual' | 'history' = 'pos_orders';
 
@@ -112,12 +121,28 @@ export class DriverBulkDeliveryPage implements OnInit {
   ngOnInit() {
     this.loadVehicles();
     this.loadCustomers();
+    this.subs.add(
+      this.tripConfirmationService.pendingTrips$.subscribe((trips) => {
+        this.pendingDepartureTrips = trips;
+      })
+    );
+  }
+
+  ngOnDestroy() {
+    this.subs.unsubscribe();
   }
 
   ionViewWillEnter() {
     this.loadPosOrders();
     this.loadDeliveryHistory();
     this.loadCustomers();
+    this.tripConfirmationService.refreshNow(false);
+  }
+
+  openTripConfirmation(tripCode: string) {
+    void this.router.navigate(['/tabs/driver/trip-confirmation'], {
+      queryParams: { trip: tripCode },
+    });
   }
 
   onTabChanged(tab: any) {
@@ -557,6 +582,7 @@ export class DriverBulkDeliveryPage implements OnInit {
   doRefresh(event: any) {
     this.loadPosOrders(event);
     this.loadDeliveryHistory();
+    this.tripConfirmationService.refreshNow(false);
   }
 
   async showToast(message: string, color: 'success' | 'warning' | 'danger' | 'primary' = 'success') {

@@ -12,6 +12,7 @@
       <ng-container *ngIf="activeHubView === 'deliveries'">Approval Pengiriman Bal</ng-container>
       <ng-container *ngIf="activeHubView === 'business_cards'">Validasi Kartu Nama</ng-container>
       <ng-container *ngIf="activeHubView === 'inspections'">Verifikasi Armada Motor</ng-container>
+      <ng-container *ngIf="activeHubView === 'trip_confirmations'">Konfirmasi Terpal &amp; Berangkat</ng-container>
     </ion-title>
 
     <ion-buttons slot="end">
@@ -129,6 +130,27 @@
         <div class="hub-card-pills">
           <span class="hub-pill">🛵 Armada Cabang</span>
           <span class="hub-pill">⚡ Syarat Gatekeeper</span>
+        </div>
+      </div>
+      <ion-icon name="chevron-forward-outline" class="hub-card-arrow"></ion-icon>
+    </div>
+
+    <!-- KARTU 4: KONFIRMASI TERPAL & BERANGKAT DRIVER -->
+    <div class="hub-card tarp-hub-card" (click)="openHubSection('trip_confirmations')">
+      <div class="hub-card-icon-box tarp">
+        <ion-icon name="shield-checkmark-outline"></ion-icon>
+      </div>
+      <div class="hub-card-body">
+        <div class="hub-card-header-row">
+          <h3 class="hub-card-title">Konfirmasi Terpal &amp; Berangkat</h3>
+          <ion-badge [color]="tripSummary.pending_count > 0 ? 'danger' : 'success'">
+            {{ tripSummary.pending_count > 0 ? (tripSummary.pending_count + ' Belum') : (tripSummary.confirmed_count + '/' + tripSummary.total_trips + ' Siap') }}
+          </ion-badge>
+        </div>
+        <p class="hub-card-desc">Pantau foto muatan &amp; kepatuhan terpal driver per trip POS</p>
+        <div class="hub-card-pills">
+          <span class="hub-pill">🚚 {{ tripSummary.total_trips }} Trip POS</span>
+          <span class="hub-pill">⏱️ Avg {{ tripSummary.avg_prep_minutes }} mnt</span>
         </div>
       </div>
       <ion-icon name="chevron-forward-outline" class="hub-card-arrow"></ion-icon>
@@ -674,6 +696,91 @@
               <ion-icon name="shield-checkmark-outline" slot="start"></ion-icon>
               Verifikasi Aman
             </ion-button>
+          </div>
+        </ion-card-content>
+      </ion-card>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 5. SUB-HALAMAN FOKUS 4: KONFIRMASI TERPAL & BERANGKAT     -->
+  <!-- ========================================================= -->
+  <div *ngIf="activeHubView === 'trip_confirmations'">
+    <div class="focus-nav-bar">
+      <ion-button fill="clear" size="small" class="back-link-btn" (click)="backToHub()">
+        <ion-icon name="arrow-back-outline" slot="start"></ion-icon>
+        Kembali ke Menu Approval
+      </ion-button>
+      <div class="focus-controls-right">
+        <span class="focus-date-pill">
+          <ion-icon name="calendar-outline"></ion-icon> {{ selectedDate }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Ringkasan Stat Trip -->
+    <div class="trip-ko-summary-grid">
+      <div class="tks-box">
+        <span>Total Trip</span>
+        <strong>{{ tripSummary.total_trips }}</strong>
+      </div>
+      <div class="tks-box ok">
+        <span>Terkonfirmasi</span>
+        <strong>{{ tripSummary.confirmed_count }}</strong>
+      </div>
+      <div class="tks-box warn">
+        <span>Belum</span>
+        <strong>{{ tripSummary.pending_count }}</strong>
+      </div>
+      <div class="tks-box">
+        <span>Avg Prep</span>
+        <strong>{{ tripSummary.avg_prep_minutes }}m</strong>
+      </div>
+    </div>
+
+    <div *ngIf="isLoadingTripConfirmations" class="center-loading">
+      <ion-spinner name="crescent" color="primary"></ion-spinner>
+      <p>Memuat konfirmasi keberangkatan driver...</p>
+    </div>
+
+    <div *ngIf="!isLoadingTripConfirmations && tripConfirmationsError" class="empty-state">
+      <ion-icon name="alert-circle-outline" color="danger"></ion-icon>
+      <p>{{ tripConfirmationsError }}</p>
+      <ion-button size="small" fill="outline" (click)="loadTripConfirmations()">Coba Lagi</ion-button>
+    </div>
+
+    <div *ngIf="!isLoadingTripConfirmations && !tripConfirmationsError && tripConfirmations.length === 0" class="empty-state">
+      <ion-icon name="cube-outline" color="medium"></ion-icon>
+      <p>Belum ada trip POS untuk tanggal {{ selectedDate }}.</p>
+    </div>
+
+    <div *ngIf="!isLoadingTripConfirmations && tripConfirmations.length > 0" class="trip-ko-list">
+      <ion-card *ngFor="let t of tripConfirmations" class="trip-ko-card">
+        <ion-card-content>
+          <div class="trip-ko-head">
+            <div>
+              <div class="trip-ko-code">{{ t.delivery_trip_code }}</div>
+              <div class="trip-ko-driver">
+                <strong>{{ t.driver_name || ('Driver #' + t.driver_id) }}</strong>
+                <span *ngIf="t.branch_name"> · {{ t.branch_name }}</span>
+              </div>
+              <div class="trip-ko-time">
+                Input POS: {{ t.pos_created_at_wib }} WIB · {{ t.total_balls }} bal ({{ t.order_count }} toko)
+              </div>
+            </div>
+            <div class="trip-ko-badges">
+              <ion-badge [color]="!t.is_confirmed ? 'danger' : (t.status === 'late' ? 'warning' : 'success')">
+                {{ !t.is_confirmed ? 'Belum Konfirmasi' : (t.status === 'late' ? ('Telat ' + (t.confirmation?.prep_duration_minutes ?? 0) + 'm') : ('Siap ' + (t.confirmation?.prep_duration_minutes ?? 0) + 'm')) }}
+              </ion-badge>
+              <ion-badge *ngIf="t.confirmation as conf" [color]="conf.tarpaulin_checked ? 'primary' : 'medium'">
+                {{ conf.tarpaulin_checked ? 'Terpal ✓' : 'Tanpa Terpal ≥18:00' }}
+              </ion-badge>
+            </div>
+          </div>
+
+          <div *ngIf="t.confirmation?.photo_url" class="trip-ko-photo-row" (click)="viewPhoto(t.confirmation?.photo_url)">
+            <img [src]="t.confirmation?.photo_url" alt="Foto Muatan Driver" />
+            <span>Ketuk untuk perbesar foto muatan ({{ t.confirmation?.confirmed_at_wib || '-' }} WIB)</span>
           </div>
         </ion-card-content>
       </ion-card>

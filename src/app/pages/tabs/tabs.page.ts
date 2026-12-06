@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import {
   IonTabs, IonTabBar, IonTabButton, IonIcon,
-  IonLabel, IonRouterOutlet
+  IonLabel, IonRouterOutlet, AlertController
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import {
@@ -20,7 +20,8 @@ import {
 } from 'ionicons/icons';
 import { AuthService } from 'src/app/services/auth';
 import { RadialMenuService, MenuItem } from 'src/app/services/radial-menu.service';
-import { User } from 'src/app/types/api.types';
+import { TripConfirmationService } from 'src/app/services/trip-confirmation.service';
+import { DriverDepartureTrip, User } from 'src/app/types/api.types';
 
 @Component({
   selector: 'app-tabs',
@@ -37,6 +38,8 @@ export class TabsPage implements OnInit, OnDestroy {
   userRole = '';
   currentUser: User | null = null;
   private userSub?: Subscription;
+  private tripNotifSub?: Subscription;
+  private isTripAlertOpen = false;
 
   koMenuItems: MenuItem[] = [
     { label: 'Approval', icon: 'checkmark-done-outline', route: '/tabs/ko/deliveries'           },
@@ -47,12 +50,13 @@ export class TabsPage implements OnInit, OnDestroy {
   ];
 
   driverMenuItems: MenuItem[] = [
-    { label: 'Pelanggan',  icon: 'people-outline',   route: '/tabs/driver/customers'      },
-    { label: 'Kartu nama', icon: 'card-outline',     route: '/tabs/driver/delivery-proof' },
-    { label: 'Riwayat',    icon: 'time-outline',     route: '/tabs/driver/history'        },
-    { label: 'Cuti',       icon: 'calendar-outline', route: '/tabs/driver/leave'          },
-    { label: 'Kasbon',     icon: 'cash-outline',     route: '/cash-advance'               },
-    { label: 'Profil',     icon: 'person-outline',   route: '/tabs/profile'               },
+    { label: 'Berangkat',  icon: 'cube-outline',     route: '/tabs/driver/trip-confirmation' },
+    { label: 'Pelanggan',  icon: 'people-outline',   route: '/tabs/driver/customers'         },
+    { label: 'Kartu nama', icon: 'card-outline',     route: '/tabs/driver/delivery-proof'    },
+    { label: 'Riwayat',    icon: 'time-outline',     route: '/tabs/driver/history'           },
+    { label: 'Cuti',       icon: 'calendar-outline', route: '/tabs/driver/leave'             },
+    { label: 'Kasbon',     icon: 'cash-outline',     route: '/cash-advance'                  },
+    { label: 'Profil',     icon: 'person-outline',   route: '/tabs/profile'                  },
   ];
 
   salesMenuItems: MenuItem[] = [
@@ -72,7 +76,9 @@ export class TabsPage implements OnInit, OnDestroy {
   constructor(
     private authService: AuthService,
     private router: Router,
-    private radialMenuService: RadialMenuService
+    private radialMenuService: RadialMenuService,
+    private tripConfirmationService: TripConfirmationService,
+    private alertCtrl: AlertController
   ) {
     addIcons({
       home, homeOutline, time, timeOutline, calendar, calendarOutline,
@@ -91,17 +97,68 @@ export class TabsPage implements OnInit, OnDestroy {
     this.currentUser = user;
     this.userRole = user?.role || '';
 
+    this.tripNotifSub = this.tripConfirmationService.newTripDetected$.subscribe((trip) => {
+      void this.showNewTripPopup(trip);
+    });
+
     this.userSub = this.authService.getCurrentUser().subscribe((u) => {
       this.currentUser = u;
       if (u?.role) {
         this.userRole = u.role;
       }
+      if (u?.role === 'driver') {
+        this.tripConfirmationService.startPolling();
+      } else {
+        this.tripConfirmationService.stopPolling();
+      }
     });
+  }
+
+  private async showNewTripPopup(trip: DriverDepartureTrip): Promise<void> {
+    if (this.isTripAlertOpen || this.router.url.includes('/tabs/driver/trip-confirmation')) {
+      return;
+    }
+    this.isTripAlertOpen = true;
+
+    const tarpNote = trip.is_tarpaulin_required
+      ? 'Wajib pasang terpal & foto muatan sebelum berangkat.'
+      : 'Sudah ≥18:00 WIB (terpal opsional), foto muatan tetap wajib.';
+
+    const alert = await this.alertCtrl.create({
+      header: 'Pesanan Baru Siap Berangkat!',
+      subHeader: `${trip.delivery_trip_code} • ${trip.total_balls} Bal (${trip.order_count} Toko)`,
+      message: `${tarpNote} Input kasir ${trip.pos_created_at_wib} WIB.`,
+      backdropDismiss: false,
+      buttons: [
+        {
+          text: 'Nanti',
+          role: 'cancel',
+          handler: () => {
+            this.isTripAlertOpen = false;
+          },
+        },
+        {
+          text: 'Konfirmasi Sekarang',
+          handler: () => {
+            this.isTripAlertOpen = false;
+            void this.router.navigate(['/tabs/driver/trip-confirmation'], {
+              queryParams: { trip: trip.delivery_trip_code },
+            });
+          },
+        },
+      ],
+    });
+
+    await alert.present();
+    await alert.onDidDismiss();
+    this.isTripAlertOpen = false;
   }
 
   ngOnDestroy() {
     this.radialMenuService.close();
     this.userSub?.unsubscribe();
+    this.tripNotifSub?.unsubscribe();
+    this.tripConfirmationService.stopPolling();
   }
 
   /**

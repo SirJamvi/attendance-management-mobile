@@ -104,6 +104,31 @@
 
     <!-- Konten Pesanan POS Tersedia -->
     <div *ngIf="!isLoadingPos && posData && posData.orders.length > 0">
+      <!-- KARTU PRIORITAS: KONFIRMASI BERANGKAT & TERPAL (SEBELUM BERANGKAT) -->
+      <ion-card *ngIf="pendingDepartureTrips.length > 0" class="trip-departure-card">
+        <ion-card-content>
+          <div class="td-header">
+            <div>
+              <span class="td-badge">WAJIB SEBELUM BERANGKAT</span>
+              <h3>{{ pendingDepartureTrips[0].delivery_trip_code }}</h3>
+              <p>
+                {{ pendingDepartureTrips[0].total_balls }} bal • {{ pendingDepartureTrips[0].order_count }} toko
+                ({{ pendingDepartureTrips[0].is_tarpaulin_required ? 'Wajib Terpal + Foto' : 'Foto Muatan (≥18:00)' }})
+              </p>
+            </div>
+            <ion-icon name="camera-outline" class="td-cam-ic"></ion-icon>
+          </div>
+          <ion-button
+            expand="block"
+            color="warning"
+            class="td-action-btn"
+            (click)="openTripConfirmation(pendingDepartureTrips[0].delivery_trip_code)">
+            <ion-icon name="camera-outline" slot="start"></ion-icon>
+            Konfirmasi Berangkat &amp; Foto{{ pendingDepartureTrips.length > 1 ? (' (' + pendingDepartureTrips.length + ' Trip)') : '' }}
+          </ion-button>
+        </ion-card-content>
+      </ion-card>
+
       <!-- Ringkasan Statistik POS -->
       <div class="pos-stats-grid">
         <div class="stat-box primary">
@@ -135,8 +160,8 @@
       <!-- KARTU AKSI CEPAT: VERIFIKASI & KONFIRMASI (LANGSUNG DIAKSES TANPA PERLU SCROLL PANJANG) -->
       <ion-card class="form-card action-confirm-card">
         <ion-card-header>
-          <ion-card-title>Konfirmasi Pengiriman Bal</ion-card-title>
-          <ion-card-subtitle>Pilih armada dan verifikasi selesai pengiriman</ion-card-subtitle>
+          <ion-card-title>Rekap Selesai Kirim Harian</ion-card-title>
+          <ion-card-subtitle>Pilih armada dan verifikasi laporan target bal harian</ion-card-subtitle>
         </ion-card-header>
         <ion-card-content>
           <!-- Pilih Kendaraan / Armada -->

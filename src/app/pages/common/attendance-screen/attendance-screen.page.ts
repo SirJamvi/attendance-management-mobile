@@ -30,6 +30,7 @@ import { DriverDutySetupModalComponent } from '../../../components/driver-duty-s
 import { AttendanceService } from '../../../services/attendance';
 import { AuthService } from '../../../services/auth';
 import { BranchService } from '../../../services/branch.service';
+import { TripConfirmationService } from '../../../services/trip-confirmation.service';
 
 import {
   Attendance,
@@ -37,6 +38,7 @@ import {
   CheckinEligibility,
   CheckoutEligibility,
   CheckoutRequirement,
+  DriverDepartureTrip,
   User,
   OperationalShift
 } from '../../../types/api.types';
@@ -97,8 +99,9 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
   blockedModalMessage = '';
   blockedRequirements: CheckoutRequirement[] = [];
 
-  // Driver Active Missions
+  // Driver Active Missions & Pending Trip Confirmations
   activeMissions: any[] = [];
+  pendingDepartureTrips: DriverDepartureTrip[] = [];
 
   // Driver Duty Setup (Cabang & Shift)
   driverShifts: OperationalShift[] = [];
@@ -158,6 +161,7 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
     private attendanceService: AttendanceService,
     private authService: AuthService,
     private branchService: BranchService,
+    private tripConfirmationService: TripConfirmationService,
     private router: Router,
     private alertCtrl: AlertController,
     private loadingCtrl: LoadingController,
@@ -296,6 +300,12 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
         this.checkoutEligibility = eligibility;
       })
     );
+
+    this.subs.add(
+      this.tripConfirmationService.pendingTrips$.subscribe((trips) => {
+        this.pendingDepartureTrips = trips;
+      })
+    );
   }
 
   ngOnDestroy() {
@@ -306,6 +316,9 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
     this.currentUser = this.authService.getCurrentUserValue();
     this.userRole = this.currentUser?.role || '';
     this.loadStatus();
+    if (this.isDriver) {
+      this.tripConfirmationService.refreshNow(false);
+    }
     this.resetForm();
   }
 
@@ -336,6 +349,9 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
 
   doRefresh(event: any) {
     this.loadStatus(event);
+    if (this.isDriver) {
+      this.tripConfirmationService.refreshNow(false);
+    }
   }
 
   async loadStatus(event?: any) {
@@ -498,8 +514,20 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
     this.isSubmitDisabled = true;
   }
 
+  openTripConfirmation(tripCode?: string) {
+    const queryParams = tripCode ? { trip: tripCode } : undefined;
+    void this.router.navigate(['/tabs/driver/trip-confirmation'], { queryParams });
+  }
+
   navigateToRequirement(req: CheckoutRequirement) {
     this.isBlockedModalOpen = false;
+    if (
+      req.key === 'pos_trip_departure_confirmation' ||
+      req.action_slug === 'trip-departure-confirmation'
+    ) {
+      this.router.navigate(['/tabs/driver/trip-confirmation']);
+      return;
+    }
     if (
       req.key === 'kasir_opname_checkin' ||
       req.key === 'kasir_opname_checkout' ||

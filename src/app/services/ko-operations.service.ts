@@ -11,6 +11,7 @@ import {
   KoDeliveriesData,
   KoDeliveryItem,
   KoKpiSummary,
+  KoTripConfirmationsResponse,
 } from '../types/api.types';
 
 @Injectable({
@@ -115,6 +116,13 @@ export class KoOperationsService {
       `ko/drivers/${attendanceId}/bypass-checkout`,
       { reason }
     );
+  }
+
+  getTripConfirmations(params?: {
+    date?: string;
+    branch_id?: number | string;
+  }): Observable<ApiResponse<KoTripConfirmationsResponse>> {
+    return this.apiClient.get<ApiResponse<KoTripConfirmationsResponse>>('ko/trip-confirmations', params);
   }
 
   // ==========================================

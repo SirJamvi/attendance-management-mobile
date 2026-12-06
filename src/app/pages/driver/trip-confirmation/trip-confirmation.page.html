@@ -1,0 +1,225 @@
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/driver/attendance"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Konfirmasi Berangkat</ion-title>
+    <ion-buttons slot="end">
+      <app-branch-badge></app-branch-badge>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="trip-conf-content">
+  <ion-refresher slot="fixed" (ionRefresh)="loadTodayTrips($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="wrap">
+    <!-- Loading -->
+    <div *ngIf="isLoading" class="center-box">
+      <ion-spinner name="crescent" color="primary"></ion-spinner>
+      <p class="muted-text">Memuat pesanan POS hari ini...</p>
+    </div>
+
+    <!-- Error -->
+    <div *ngIf="!isLoading && errorMsg" class="center-box">
+      <ion-icon name="alert-circle-outline" color="danger" style="font-size: 2.5rem;"></ion-icon>
+      <p class="muted-text">{{ errorMsg }}</p>
+      <ion-button size="small" fill="outline" (click)="loadTodayTrips()">Muat Ulang</ion-button>
+    </div>
+
+    <!-- Semua Trip Sudah Dikonfirmasi -->
+    <div *ngIf="!isLoading && !errorMsg && pendingTrips.length === 0" class="empty-done-card">
+      <ion-icon name="checkmark-done-circle-outline" color="success" class="done-icon"></ion-icon>
+      <h3>Semua Trip Terkonfirmasi!</h3>
+      <p>
+        {{ confirmedTrips.length > 0
+          ? 'Tidak ada pesanan baru yang menunggu konfirmasi keberangkatan.'
+          : 'Belum ada pesanan pengiriman dari kasir POS untuk Anda hari ini.' }}
+      </p>
+      <ion-button fill="outline" size="small" (click)="loadTodayTrips()">
+        <ion-icon name="refresh-outline" slot="start"></ion-icon>
+        Cek Pesanan Baru
+      </ion-button>
+    </div>
+
+    <!-- Pill Switcher jika ada > 1 trip pending -->
+    <div *ngIf="!isLoading && pendingTrips.length > 1" class="trip-switcher">
+      <div class="switcher-label">Pilih Trip Menunggu ({{ pendingTrips.length }}):</div>
+      <div class="switcher-pills">
+        <button
+          type="button"
+          *ngFor="let t of pendingTrips"
+          class="trip-pill"
+          [class.active]="selectedTrip?.delivery_trip_code === t.delivery_trip_code"
+          (click)="selectTrip(t)">
+          {{ t.delivery_trip_code }} ({{ t.total_balls }} bal)
+        </button>
+      </div>
+    </div>
+
+    <!-- KARTU KONFIRMASI 1 LAYAR -->
+    <div *ngIf="!isLoading && selectedTrip as trip" class="conf-card">
+      <div class="conf-card-head">
+        <div>
+          <span class="trip-code-badge">{{ trip.delivery_trip_code }}</span>
+          <div class="trip-meta">
+            <ion-icon name="time-outline"></ion-icon>
+            Input Kasir {{ trip.pos_created_at_wib }} WIB
+          </div>
+        </div>
+        <ion-badge [color]="trip.elapsed_minutes > trip.sla_max_minutes ? 'danger' : 'warning'">
+          {{ trip.elapsed_minutes > trip.sla_max_minutes
+            ? ('Telat ' + trip.elapsed_minutes + ' mnt')
+            : (trip.elapsed_minutes + '/' + trip.sla_max_minutes + ' mnt') }}
+        </ion-badge>
+      </div>
+
+      <!-- Ringkasan Muatan & Toko -->
+      <div class="summary-grid">
+        <div class="summary-box">
+          <span class="lbl">Total Muatan</span>
+          <strong>{{ trip.total_balls }} Bal</strong>
+          <small>{{ trip.total_weight_kg }} kg</small>
+        </div>
+        <div class="summary-box">
+          <span class="lbl">Jumlah Toko</span>
+          <strong>{{ trip.order_count }} Toko</strong>
+          <small>{{ trip.is_batch ? 'Pengiriman Bulk' : 'Order Single' }}</small>
+        </div>
+      </div>
+
+      <div class="variant-pills">
+        <span *ngIf="trip.qty_20kg > 0" class="v-pill">20kg: <b>{{ trip.qty_20kg }}</b></span>
+        <span *ngIf="trip.qty_15kg > 0" class="v-pill">15kg: <b>{{ trip.qty_15kg }}</b></span>
+        <span *ngIf="trip.qty_10kg > 0" class="v-pill">10kg: <b>{{ trip.qty_10kg }}</b></span>
+        <span *ngIf="trip.qty_5kg > 0" class="v-pill">5kg: <b>{{ trip.qty_5kg }}</b></span>
+      </div>
+
+      <div class="orders-preview" *ngIf="trip.orders && trip.orders.length > 0">
+        <div class="orders-title">
+          <ion-icon name="storefront-outline"></ion-icon>
+          Tujuan Pengiriman:
+        </div>
+        <div class="order-row" *ngFor="let o of trip.orders">
+          <span class="cust-name">{{ o.customer_name }}</span>
+          <span class="cust-balls">{{ o.total_balls }} bal</span>
+        </div>
+      </div>
+
+      <!-- Info Aturan Jam 18:00 -->
+      <div class="rule-banner" [class.optional]="!trip.is_tarpaulin_required">
+        <ion-icon [name]="trip.is_tarpaulin_required ? 'shield-checkmark-outline' : 'information-circle-outline'"></ion-icon>
+        <span>
+          <ng-container *ngIf="trip.is_tarpaulin_required">
+            <strong>Wajib Terpal (&lt; 18:00 WIB):</strong> Tutup es dengan terpal sebelum foto agar es tidak mencair di jalan.
+          </ng-container>
+          <ng-container *ngIf="!trip.is_tarpaulin_required">
+            <strong>Sudah ≥ 18:00 WIB (Opsional Terpal):</strong> Terpal bersifat opsional, namun <strong>foto muatan tetap wajib</strong> sebelum berangkat.
+          </ng-container>
+        </span>
+      </div>
+
+      <!-- Checklist Terpal -->
+      <label class="tarp-check-row" [class.checked]="tarpaulinChecked">
+        <ion-checkbox [(ngModel)]="tarpaulinChecked" labelPlacement="end">
+          <span class="tarp-check-label">
+            Terpal sudah terpasang rapi menutupi muatan es
+            <span class="req-tag" *ngIf="trip.is_tarpaulin_required">WAJIB</span>
+            <span class="opt-tag" *ngIf="!trip.is_tarpaulin_required">OPSIONAL</span>
+          </span>
+        </ion-checkbox>
+      </label>
+
+      <!-- Kamera Langsung 1-Tap -->
+      <div class="photo-capture-box">
+        <div *ngIf="!capturedPhoto" class="capture-placeholder" (click)="takeDeparturePhoto()">
+          <div class="cam-circle">
+            <ion-icon name="camera-outline"></ion-icon>
+          </div>
+          <strong>Ambil Foto Muatan Sekarang</strong>
+          <small>Kamera langsung (pastikan tumpukan es &amp; terpal terlihat)</small>
+        </div>
+
+        <div *ngIf="capturedPhoto" class="captured-preview">
+          <img [src]="capturedPhoto" alt="Preview Muatan" />
+          <ion-button fill="outline" size="small" color="dark" class="retake-btn" (click)="takeDeparturePhoto()">
+            <ion-icon name="camera-outline" slot="start"></ion-icon>
+            Foto Ulang
+          </ion-button>
+        </div>
+      </div>
+
+      <!-- Tombol Submit Besar -->
+      <ion-button
+        expand="block"
+        size="large"
+        color="success"
+        class="submit-btn"
+        [disabled]="!canSubmit"
+        (click)="submitConfirmation()">
+        <ion-spinner *ngIf="isSubmitting" name="crescent" slot="start"></ion-spinner>
+        <ion-icon *ngIf="!isSubmitting" name="send-outline" slot="start"></ion-icon>
+        <span>Konfirmasi &amp; Berangkat</span>
+      </ion-button>
+    </div>
+
+    <!-- Riwayat Trip Hari Ini yang Sudah Dikonfirmasi -->
+    <div *ngIf="!isLoading && confirmedTrips.length > 0" class="history-section">
+      <button type="button" class="history-toggle" (click)="showHistoryList = !showHistoryList">
+        <span>Trip Terkonfirmasi Hari Ini ({{ confirmedTrips.length }})</span>
+        <ion-icon [name]="showHistoryList ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
+      </button>
+
+      <div *ngIf="showHistoryList" class="history-list">
+        <div *ngFor="let cTrip of confirmedTrips" class="history-item">
+          <div class="h-left">
+            <div class="h-code">{{ cTrip.delivery_trip_code }}</div>
+            <div class="h-sub">
+              {{ cTrip.total_balls }} bal • {{ cTrip.order_count }} toko
+              <ng-container *ngIf="cTrip.confirmation as conf">
+                • {{ conf.prep_duration_minutes }} mnt ({{ conf.sla_status === 'late' ? 'Telat' : 'Tepat Waktu' }})
+              </ng-container>
+            </div>
+            <div class="h-badges" *ngIf="cTrip.confirmation as conf">
+              <ion-badge [color]="conf.sla_status === 'late' ? 'warning' : 'success'">
+                {{ conf.sla_status === 'late' ? 'Telat' : 'Tepat Waktu' }}
+              </ion-badge>
+              <ion-badge [color]="conf.tarpaulin_checked ? 'primary' : 'medium'">
+                {{ conf.tarpaulin_checked ? 'Terpal ✓' : 'Tanpa Terpal ≥18:00' }}
+              </ion-badge>
+            </div>
+          </div>
+          <img
+            *ngIf="cTrip.confirmation?.photo_url"
+            [src]="cTrip.confirmation?.photo_url"
+            alt="Foto Muatan"
+            class="h-thumb"
+            (click)="openPhotoPreview(cTrip.confirmation?.photo_url)" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Preview Foto -->
+  <ion-modal [isOpen]="isPhotoModalOpen" (didDismiss)="isPhotoModalOpen = false">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar color="dark">
+          <ion-title>Foto Muatan Berangkat</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="isPhotoModalOpen = false">
+              <ion-icon name="close-outline"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="photo-modal-content">
+        <div class="photo-modal-wrap" *ngIf="previewPhotoUrl">
+          <img [src]="previewPhotoUrl" alt="Foto Muatan" />
+        </div>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>

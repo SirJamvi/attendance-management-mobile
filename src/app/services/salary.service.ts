@@ -29,13 +29,25 @@ export interface DriverKpiPillarOperations {
   name: string;
   weight: number;
   score: number;
+  inspection_weight?: number;
   inspection_ratio: number;
   inspection_score: number;
   days_hit_2_inspections: number;
+  delivery_weight?: number;
   delivery_ratio: number;
   delivery_score: number;
   total_balls: number;
   target_balls: number;
+  departure_weight?: number;
+  departure_ratio?: number;
+  departure_score?: number;
+  departure_total_trips?: number;
+  departure_confirmed_trips?: number;
+  departure_on_time_trips?: number;
+  departure_late_trips?: number;
+  departure_unconfirmed_trips?: number;
+  departure_tarpaulin_trips?: number;
+  departure_avg_prep_minutes?: number;
 }
 
 export interface DriverKpiPillarCustomers {
