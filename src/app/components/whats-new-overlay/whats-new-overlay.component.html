@@ -1,0 +1,74 @@
+<div
+  *ngIf="whatsNew.isOpen"
+  class="whats-new-overlay"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="whatsNewTitle"
+>
+  <div class="whats-new-card">
+    <!-- Header -->
+    <div class="wn-header">
+      <div class="wn-header-top">
+        <span class="wn-version-pill">
+          <ion-icon name="sparkles-outline"></ion-icon>
+          Pembaruan v{{ whatsNew.announcement.version }}
+        </span>
+        <span class="wn-mandatory-pill">Wajib Dibaca</span>
+      </div>
+      <h2 id="whatsNewTitle">{{ whatsNew.announcement.title }}</h2>
+      <p>{{ whatsNew.announcement.subtitle }}</p>
+    </div>
+
+    <!-- Scrollable Highlights -->
+    <div class="wn-body">
+      <div *ngFor="let item of whatsNew.announcement.highlights" class="wn-item">
+        <div class="wn-item-icon">
+          <ion-icon [name]="item.icon"></ion-icon>
+        </div>
+        <div class="wn-item-content">
+          <div class="wn-item-title-row">
+            <strong>{{ item.title }}</strong>
+            <span *ngIf="item.badge" class="wn-item-badge">{{ item.badge }}</span>
+          </div>
+          <p>{{ item.description }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sticky Footer with 15s Hold -->
+    <div class="wn-footer">
+      <div class="wn-progress-row">
+        <span class="wn-progress-label">
+          <ion-icon [name]="whatsNew.remainingSeconds > 0 ? 'lock-closed-outline' : 'checkmark-circle-outline'"></ion-icon>
+          {{ whatsNew.remainingSeconds > 0
+            ? ('Harap tunggu ' + whatsNew.remainingSeconds + ' detik untuk melanjutkan...')
+            : 'Siap dilanjutkan' }}
+        </span>
+        <span class="wn-progress-pct">{{ whatsNew.progressPercent }}%</span>
+      </div>
+
+      <div class="wn-progress-track">
+        <div class="wn-progress-fill" [style.width.%]="whatsNew.progressPercent"></div>
+      </div>
+
+      <ion-button
+        expand="block"
+        size="large"
+        [color]="whatsNew.remainingSeconds > 0 ? 'medium' : 'primary'"
+        [disabled]="whatsNew.remainingSeconds > 0"
+        class="wn-confirm-btn"
+        (click)="onAcknowledge()"
+      >
+        <ion-icon
+          [name]="whatsNew.remainingSeconds > 0 ? 'lock-closed-outline' : 'checkmark-circle-outline'"
+          slot="start"
+        ></ion-icon>
+        <span>
+          {{ whatsNew.remainingSeconds > 0
+            ? ('Mohon Baca Terlebih Dahulu (' + whatsNew.remainingSeconds + ' dtk)')
+            : 'Saya Mengerti & Lanjutkan' }}
+        </span>
+      </ion-button>
+    </div>
+  </div>
+</div>
