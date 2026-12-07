@@ -19,42 +19,35 @@ export const LATEST_RELEASE_ANNOUNCEMENT: ReleaseAnnouncementConfig = {
   version: APP_VERSION,
   holdSeconds: 15,
   title: 'Info Pembaruan Terbaru',
-  subtitle: 'Mohon baca informasi fitur & aturan operasional terbaru sebelum melanjutkan.',
+  subtitle: 'Mohon baca aturan terbaru Closing POS Kasir/KO dan pembaruan sistem sebelum melanjutkan.',
   highlights: [
     {
-      icon: 'camera-outline',
-      badge: 'WAJIB DRIVER',
-      title: 'Konfirmasi Berangkat & Foto Terpal',
+      icon: 'shield-checkmark-outline',
+      badge: 'WAJIB KASIR / KO',
+      title: 'Nominal Setor Closing POS Wajib > Rp 0',
       description:
-        'Setiap pesanan POS (Bulk maupun Single) yang dipilih kasir kini wajib dikonfirmasi berangkat dengan foto muatan sebelum meninggalkan depot.',
+        'Saat menutup shift (Closing POS), kolom Nominal Setor ke Owner/Bank kini wajib diisi lebih dari Rp 0 selama ada uang fisik di laci (tidak bisa dibiarkan kosong atau Rp 0).',
     },
     {
-      icon: 'time-outline',
-      badge: 'ATURAN 18:00 WIB',
-      title: 'Terpal Wajib Siang, Opsional Malam',
+      icon: 'checkmark-circle-outline',
+      badge: 'CARA INPUT',
+      title: 'Hitung Total Fisik Laci Sebelum Disetor',
       description:
-        'Input sebelum jam 18:00 WIB wajib pasang terpal menutupi es dan foto. Mulai 18:00 WIB ke atas, terpal bersifat opsional namun foto muatan tetap wajib.',
-    },
-    {
-      icon: 'notifications-outline',
-      badge: 'AKSES CEPAT',
-      title: 'Pop-up Otomatis, Banner & Rekap Order',
-      description:
-        'Pesanan baru dari kasir memunculkan bunyi notifikasi + pop-up otomatis, banner di Dashboard Presensi, serta kartu prioritas di bagian atas menu Rekap Order.',
+        'Isi Total Uang Fisik Laci dengan seluruh uang nyata di laci SEBELUM disetor (termasuk jika ada lebih/kurang), lalu isi Nominal Setor ke Owner/Bank. Sisa modal laci untuk besok otomatis dihitung sistem.',
     },
     {
       icon: 'stats-chart-outline',
-      badge: 'KPI 10%',
-      title: 'Masuk Penilaian KPI & Syarat Pulang',
+      badge: 'AKURAT REAL-TIME',
+      title: 'Rekonsiliasi & Sinkronisasi Tutup Shift',
       description:
-        'Konfirmasi dalam <= 15 menit bernilai 100% di komponen KPI Operasional (Inspeksi 15% + Bal 15% + Terpal 10%) dan menjadi syarat sebelum absen pulang.',
+        'Modal Awal, Masuk Laci, Keluar Laci, Ekspektasi POS, dan Selisih (Variance) kini tercatat otomatis ke Buku Digital saat closing berhasil dikirim.',
     },
     {
-      icon: 'eye-outline',
-      badge: 'REAL-TIME',
-      title: 'Pantauan Langsung Kasir, KO & Admin',
+      icon: 'camera-outline',
+      badge: 'PENGINGAT DRIVER',
+      title: 'Konfirmasi Berangkat & Foto Terpal',
       description:
-        'Status kesiapan berangkat, waktu persiapan, dan foto muatan tampil langsung di Dashboard Kasir, halaman Admin Users, serta menu Approval KO.',
+        'Setiap pesanan POS (Bulk maupun Single) tetap wajib dikonfirmasi berangkat beserta foto muatan (terpal wajib sebelum 18:00 WIB) sebagai komponen KPI dan syarat absen pulang.',
     },
   ],
 };
