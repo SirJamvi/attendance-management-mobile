@@ -316,10 +316,10 @@ export class ChecksheetFormPage implements OnInit {
           },
           {
             field_key: 'cash_handover_amount',
-            label: 'Nominal Setor ke Owner / Bank (Opsional)',
+            label: 'Nominal Setor ke Owner / Bank (Rp)',
             field_type: 'currency',
-            is_required: false,
-            placeholder: 'Nominal setor ke Owner (isi 0 jika disimpan di laci)...',
+            is_required: true,
+            placeholder: 'Masukkan nominal setor ke Owner/Bank (> Rp 0)...',
             sort_order: 2,
           },
           {
@@ -890,10 +890,17 @@ export class ChecksheetFormPage implements OnInit {
       return 'Silakan pilih driver untuk Gatepass Rute Jauh.';
     }
 
-    // Validasi nominal setor tidak boleh melebihi uang fisik laci pada mode Blind Count closing
-    if (this.isBlindCount) {
+    // Validasi nominal setor wajib > 0 bila ada uang fisik laci dan tidak boleh melebihi uang fisik laci pada mode Blind Count closing
+    if (this.isBlindCount || this.slug === 'kasir-closing-pos') {
       const actualVal = Number(this.answers['actual_cash_drawer'] ?? this.answers['actual_cash'] ?? 0);
-      const handoverVal = Number(this.answers['cash_handover_amount'] ?? 0);
+      const handoverRaw = this.answers['cash_handover_amount'];
+      const handoverVal = Number(handoverRaw ?? 0);
+      if (actualVal > 0 && (handoverRaw === null || handoverRaw === undefined || String(handoverRaw).trim() === '' || isNaN(handoverVal) || handoverVal <= 0)) {
+        return 'Nominal setor ke Owner/Bank wajib diisi lebih dari Rp 0.';
+      }
+      if (handoverVal < 0) {
+        return 'Nominal setor tidak boleh bernilai negatif.';
+      }
       if (handoverVal > actualVal) {
         return 'Nominal setor ke Owner/Bank tidak boleh melebihi total uang fisik di laci.';
       }
