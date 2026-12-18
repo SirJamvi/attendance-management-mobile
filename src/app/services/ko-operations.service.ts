@@ -8,6 +8,7 @@ import {
   ChecksheetFormDetailResponse,
   ChecksheetSubmitPayload,
   ChecksheetSubmitResult,
+  DriverTripConfirmationRecord,
   KoDeliveriesData,
   KoDeliveryItem,
   KoKpiSummary,
@@ -123,6 +124,17 @@ export class KoOperationsService {
     branch_id?: number | string;
   }): Observable<ApiResponse<KoTripConfirmationsResponse>> {
     return this.apiClient.get<ApiResponse<KoTripConfirmationsResponse>>('ko/trip-confirmations', params);
+  }
+
+  reviewTripConfirmation(
+    confirmationId: number,
+    decision: 'approved' | 'rejected',
+    notes?: string
+  ): Observable<ApiResponse<{ confirmation: DriverTripConfirmationRecord }>> {
+    return this.apiClient.post<ApiResponse<{ confirmation: DriverTripConfirmationRecord }>>(
+      `ko/trip-confirmations/${confirmationId}/review`,
+      { decision, notes }
+    );
   }
 
   // ==========================================

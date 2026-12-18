@@ -662,6 +662,9 @@ export interface DriverTripOrderPreview {
   transaction_time: string;
 }
 
+export type AiPredictionLabel = 'pakai_terpal' | 'tanpa_terpal' | 'foto_invalid';
+export type AiValidationStatus = 'verified' | 'flagged' | 'approved' | 'rejected' | 'unverified';
+
 export interface DriverTripConfirmationRecord {
   id: number;
   delivery_trip_code: string;
@@ -672,6 +675,14 @@ export interface DriverTripConfirmationRecord {
   is_tarpaulin_required: boolean;
   tarpaulin_checked: boolean;
   photo_url: string | null;
+  ai_prediction?: AiPredictionLabel | null;
+  ai_confidence?: number | null;
+  ai_status?: AiValidationStatus;
+  ai_retry_count?: number;
+  ai_reason?: string | null;
+  reviewed_at?: string | null;
+  reviewed_at_wib?: string | null;
+  review_notes?: string | null;
   notes?: string | null;
 }
 
@@ -728,6 +739,9 @@ export interface KoTripConfirmationsResponse {
     on_time_count: number;
     late_count: number;
     pending_count: number;
+    flagged_count?: number;
+    verified_count?: number;
+    rejected_count?: number;
     avg_prep_minutes: number;
   };
   trips: DriverDepartureTrip[];

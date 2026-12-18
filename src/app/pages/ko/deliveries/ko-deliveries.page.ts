@@ -116,8 +116,13 @@ export class KoDeliveriesPage implements OnInit {
     on_time_count: 0,
     late_count: 0,
     pending_count: 0,
+    flagged_count: 0,
+    verified_count: 0,
+    rejected_count: 0,
     avg_prep_minutes: 0,
   };
+  tripFilterMode: 'all' | 'flagged' = 'all';
+  isReviewingTripId: number | null = null;
   isLoadingTripConfirmations = false;
   tripConfirmationsError = '';
 
@@ -268,7 +273,10 @@ export class KoDeliveriesPage implements OnInit {
         if (res?.success && res.data) {
           this.tripConfirmations = Array.isArray(res.data.trips) ? res.data.trips : [];
           if (res.data.summary) {
-            this.tripSummary = res.data.summary;
+            this.tripSummary = {
+              ...this.tripSummary,
+              ...res.data.summary,
+            };
           }
         }
       },
@@ -302,7 +310,10 @@ export class KoDeliveriesPage implements OnInit {
         if (res?.success && res.data) {
           this.tripConfirmations = Array.isArray(res.data.trips) ? res.data.trips : [];
           if (res.data.summary) {
-            this.tripSummary = res.data.summary;
+            this.tripSummary = {
+              ...this.tripSummary,
+              ...res.data.summary,
+            };
           }
         } else {
           this.tripConfirmationsError = res?.message || 'Gagal memuat konfirmasi trip.';
@@ -313,6 +324,80 @@ export class KoDeliveriesPage implements OnInit {
         if (event) event.target.complete();
         this.tripConfirmationsError = err?.error?.message || 'Gagal memuat konfirmasi trip.';
       }
+    });
+  }
+
+  get filteredTripConfirmations(): DriverDepartureTrip[] {
+    if (this.tripFilterMode === 'flagged') {
+      return this.tripConfirmations.filter(
+        (t) => t.confirmation?.ai_status === 'flagged'
+      );
+    }
+    return this.tripConfirmations;
+  }
+
+  async promptReviewTripConfirmation(
+    trip: DriverDepartureTrip,
+    decision: 'approved' | 'rejected'
+  ): Promise<void> {
+    const confId = trip.confirmation?.id;
+    if (!confId || this.isReviewingTripId !== null) return;
+
+    const isApprove = decision === 'approved';
+    const alert = await this.alertCtrl.create({
+      header: isApprove ? 'Setujui Foto Muatan?' : 'Tolak Foto (Pelanggaran)?',
+      message: isApprove
+        ? `Konfirmasi trip ${trip.delivery_trip_code} (${trip.driver_name || 'Driver'}) dinyatakan VALID?`
+        : `Trip ${trip.delivery_trip_code} (${trip.driver_name || 'Driver'}) akan ditandai PELANGGARAN (0 poin KPI trip).`,
+      inputs: isApprove
+        ? []
+        : [
+            {
+              name: 'notes',
+              type: 'text',
+              placeholder: 'Catatan pelanggaran (mis. tidak pakai terpal)',
+            },
+          ],
+      buttons: [
+        { text: 'Batal', role: 'cancel' },
+        {
+          text: isApprove ? 'Ya, Setujui' : 'Ya, Tolak',
+          role: isApprove ? 'confirm' : 'destructive',
+          handler: (data: { notes?: string }) => {
+            this.submitTripReview(confId, decision, data?.notes);
+          },
+        },
+      ],
+    });
+    await alert.present();
+  }
+
+  private submitTripReview(
+    confirmationId: number,
+    decision: 'approved' | 'rejected',
+    notes?: string
+  ): void {
+    this.isReviewingTripId = confirmationId;
+    this.koService.reviewTripConfirmation(confirmationId, decision, notes).subscribe({
+      next: async (res) => {
+        this.isReviewingTripId = null;
+        if (res?.success) {
+          await this.showToast(
+            res.message || 'Keputusan review berhasil disimpan.',
+            decision === 'approved' ? 'success' : 'warning'
+          );
+          this.loadTripConfirmations();
+        } else {
+          await this.showToast(res?.message || 'Gagal menyimpan review.', 'danger');
+        }
+      },
+      error: async (err) => {
+        this.isReviewingTripId = null;
+        await this.showToast(
+          err?.error?.message || 'Gagal menyimpan review konfirmasi trip.',
+          'danger'
+        );
+      },
     });
   }
 

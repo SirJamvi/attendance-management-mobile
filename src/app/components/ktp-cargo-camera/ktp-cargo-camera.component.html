@@ -1,0 +1,75 @@
+<div class="ktp-cam-backdrop">
+  <div class="ktp-cam-topbar">
+    <div class="cam-title">
+      <strong>Foto Muatan Tampak Samping</strong>
+      <small>{{ isTarpaulinRequired ? 'Wajib terpal menutupi bagian atas es' : 'Pastikan motor & muatan terlihat jelas' }}</small>
+    </div>
+    <button type="button" class="close-btn" (click)="close()" aria-label="Tutup Kamera">
+      <ion-icon name="close-outline"></ion-icon>
+    </button>
+  </div>
+
+  <div class="ktp-cam-stage">
+    <video #videoEl autoplay playsinline muted class="live-video"></video>
+
+    <div *ngIf="isStarting" class="cam-status-overlay">
+      <ion-spinner name="crescent" color="light"></ion-spinner>
+      <span>Membuka kamera belakang...</span>
+    </div>
+
+    <div *ngIf="!isStarting && cameraError" class="cam-status-overlay error">
+      <p>{{ cameraError }}</p>
+      <ion-button color="warning" (click)="useNativeCameraFallback()">
+        <ion-icon name="phone-portrait-outline" slot="start"></ion-icon>
+        Buka Kamera HP
+      </ion-button>
+    </div>
+
+    <!-- Overlay bingkai panduan ala scan KTP -->
+    <div class="guide-overlay" *ngIf="!cameraError">
+      <div class="guide-instruction">
+        Arahkan dari <b>SAMPING</b> (±1–1,5 meter) · Posisikan motor &amp; muatan pas di dalam kotak
+      </div>
+
+      <div class="guide-frame">
+        <span class="corner tl"></span>
+        <span class="corner tr"></span>
+        <span class="corner bl"></span>
+        <span class="corner br"></span>
+
+        <!-- Siluet motor & dek muatan tampak samping -->
+        <svg viewBox="0 0 320 180" class="moto-silhouette" aria-hidden="true">
+          <circle cx="65" cy="135" r="24" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-dasharray="5 4" />
+          <circle cx="255" cy="135" r="24" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-dasharray="5 4" />
+          <path d="M85 130 L115 60 L132 52 M120 130 L195 130 L245 100 L190 95 L182 125" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-dasharray="5 4" />
+          <rect x="122" y="68" width="60" height="58" rx="8" fill="rgba(16,185,129,0.12)" stroke="rgba(52,211,153,0.75)" stroke-width="2" stroke-dasharray="6 4" />
+          <text x="152" y="100" text-anchor="middle" fill="rgba(255,255,255,0.75)" font-size="10" font-weight="700">MUATAN &amp; TERPAL</text>
+        </svg>
+      </div>
+
+      <div class="guide-tip">
+        Jangan terlalu jauh atau terlalu dekat menempel ke terpal
+      </div>
+    </div>
+  </div>
+
+  <div class="ktp-cam-controls">
+    <ion-button fill="clear" color="light" size="small" (click)="useNativeCameraFallback()">
+      <ion-icon name="phone-portrait-outline" slot="start"></ion-icon>
+      Kamera HP
+    </ion-button>
+
+    <button
+      type="button"
+      class="shutter-btn"
+      [disabled]="isStarting || !!cameraError"
+      (click)="captureFrame()"
+      aria-label="Ambil Foto">
+      <span class="shutter-inner"></span>
+    </button>
+
+    <ion-button fill="clear" color="light" size="small" (click)="close()">
+      Batal
+    </ion-button>
+  </div>
+</div>

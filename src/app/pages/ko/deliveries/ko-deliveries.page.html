@@ -732,10 +732,26 @@
         <span>Belum</span>
         <strong>{{ tripSummary.pending_count }}</strong>
       </div>
-      <div class="tks-box">
-        <span>Avg Prep</span>
-        <strong>{{ tripSummary.avg_prep_minutes }}m</strong>
+      <div class="tks-box danger" (click)="tripFilterMode = tripFilterMode === 'flagged' ? 'all' : 'flagged'" style="cursor: pointer;">
+        <span>Perlu Review AI</span>
+        <strong>{{ tripSummary.flagged_count || 0 }}</strong>
       </div>
+    </div>
+
+    <div class="trip-ko-filter-bar">
+      <ion-button
+        size="small"
+        [fill]="tripFilterMode === 'all' ? 'solid' : 'outline'"
+        (click)="tripFilterMode = 'all'">
+        Semua ({{ tripConfirmations.length }})
+      </ion-button>
+      <ion-button
+        size="small"
+        color="danger"
+        [fill]="tripFilterMode === 'flagged' ? 'solid' : 'outline'"
+        (click)="tripFilterMode = 'flagged'">
+        Perlu Review AI ({{ tripSummary.flagged_count || 0 }})
+      </ion-button>
     </div>
 
     <div *ngIf="isLoadingTripConfirmations" class="center-loading">
@@ -749,13 +765,17 @@
       <ion-button size="small" fill="outline" (click)="loadTripConfirmations()">Coba Lagi</ion-button>
     </div>
 
-    <div *ngIf="!isLoadingTripConfirmations && !tripConfirmationsError && tripConfirmations.length === 0" class="empty-state">
+    <div *ngIf="!isLoadingTripConfirmations && !tripConfirmationsError && filteredTripConfirmations.length === 0" class="empty-state">
       <ion-icon name="cube-outline" color="medium"></ion-icon>
-      <p>Belum ada trip POS untuk tanggal {{ selectedDate }}.</p>
+      <p>
+        {{ tripFilterMode === 'flagged'
+          ? 'Tidak ada foto yang perlu di-review AI untuk tanggal ' + selectedDate + '.'
+          : 'Belum ada trip POS untuk tanggal ' + selectedDate + '.' }}
+      </p>
     </div>
 
-    <div *ngIf="!isLoadingTripConfirmations && tripConfirmations.length > 0" class="trip-ko-list">
-      <ion-card *ngFor="let t of tripConfirmations" class="trip-ko-card">
+    <div *ngIf="!isLoadingTripConfirmations && filteredTripConfirmations.length > 0" class="trip-ko-list">
+      <ion-card *ngFor="let t of filteredTripConfirmations" class="trip-ko-card" [class.flagged-card]="t.confirmation?.ai_status === 'flagged'">
         <ion-card-content>
           <div class="trip-ko-head">
             <div>
@@ -775,12 +795,50 @@
               <ion-badge *ngIf="t.confirmation as conf" [color]="conf.tarpaulin_checked ? 'primary' : 'medium'">
                 {{ conf.tarpaulin_checked ? 'Terpal ✓' : 'Tanpa Terpal ≥18:00' }}
               </ion-badge>
+              <ion-badge
+                *ngIf="t.confirmation?.ai_status as aiSt"
+                [color]="aiSt === 'verified' ? 'success' : (aiSt === 'flagged' ? 'danger' : (aiSt === 'approved' ? 'primary' : (aiSt === 'rejected' ? 'dark' : 'medium')))">
+                {{ aiSt === 'verified'
+                  ? ('AI Valid ' + (t.confirmation?.ai_confidence ? (t.confirmation?.ai_confidence | number:'1.0-0') + '%' : ''))
+                  : (aiSt === 'flagged'
+                    ? 'Perlu Review KO'
+                    : (aiSt === 'approved'
+                      ? 'Disetujui KO'
+                      : (aiSt === 'rejected' ? 'Ditolak KO' : 'Tanpa AI'))) }}
+              </ion-badge>
             </div>
+          </div>
+
+          <div *ngIf="t.confirmation?.ai_reason || t.confirmation?.review_notes" class="trip-ko-ai-note" [class.is-flagged]="t.confirmation?.ai_status === 'flagged'">
+            <span *ngIf="t.confirmation?.ai_reason">🤖 {{ t.confirmation?.ai_reason }}</span>
+            <span *ngIf="t.confirmation?.review_notes"> · 📝 {{ t.confirmation?.review_notes }}</span>
           </div>
 
           <div *ngIf="t.confirmation?.photo_url" class="trip-ko-photo-row" (click)="viewPhoto(t.confirmation?.photo_url)">
             <img [src]="t.confirmation?.photo_url" alt="Foto Muatan Driver" />
             <span>Ketuk untuk perbesar foto muatan ({{ t.confirmation?.confirmed_at_wib || '-' }} WIB)</span>
+          </div>
+
+          <div *ngIf="t.confirmation?.ai_status === 'flagged'" class="trip-ko-review-actions">
+            <ion-button
+              size="small"
+              color="success"
+              expand="block"
+              [disabled]="isReviewingTripId === t.confirmation?.id"
+              (click)="promptReviewTripConfirmation(t, 'approved')">
+              <ion-icon name="checkmark-circle-outline" slot="start"></ion-icon>
+              Setujui (Valid)
+            </ion-button>
+            <ion-button
+              size="small"
+              color="danger"
+              fill="outline"
+              expand="block"
+              [disabled]="isReviewingTripId === t.confirmation?.id"
+              (click)="promptReviewTripConfirmation(t, 'rejected')">
+              <ion-icon name="close-circle-outline" slot="start"></ion-icon>
+              Tolak (Pelanggaran)
+            </ion-button>
           </div>
         </ion-card-content>
       </ion-card>

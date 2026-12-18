@@ -418,3 +418,48 @@
     border-radius: 12px;
   }
 }
+
+.ai-status-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+
+  &.analyzing {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #1e40af;
+    background: #eff6ff;
+    border-color: #bfdbfe;
+  }
+
+  &.passed {
+    background: #ecfdf5;
+    border-color: #6ee7b7;
+    color: #065f46;
+  }
+
+  &.blocked {
+    background: #fef2f2;
+    border-color: #fca5a5;
+    color: #991b1b;
+  }
+
+  &.override {
+    background: #fffbeb;
+    border-color: #fcd34d;
+    color: #92400e;
+  }
+
+  .ai-status-title {
+    font-weight: 800;
+    margin-bottom: 2px;
+  }
+
+  .ai-status-desc {
+    line-height: 1.4;
+  }
+}

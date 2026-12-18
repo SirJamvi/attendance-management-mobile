@@ -6,6 +6,8 @@ import { ApiClient } from './api-client';
 import { AudioNotificationService } from './audio-notification.service';
 import { AuthService } from './auth';
 import {
+  AiPredictionLabel,
+  AiValidationStatus,
   ApiResponse,
   DriverDepartureTrip,
   DriverPendingTripsResponse,
@@ -18,6 +20,11 @@ export interface ConfirmTripPayload {
   photo: string;
   trip_date?: string;
   notes?: string;
+  ai_prediction?: AiPredictionLabel | null;
+  ai_confidence?: number | null;
+  ai_status?: Extract<AiValidationStatus, 'verified' | 'flagged' | 'unverified'>;
+  ai_retry_count?: number;
+  ai_reason?: string | null;
 }
 
 @Injectable({

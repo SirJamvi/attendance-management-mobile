@@ -138,8 +138,8 @@
           <div class="cam-circle">
             <ion-icon name="camera-outline"></ion-icon>
           </div>
-          <strong>Ambil Foto Muatan Sekarang</strong>
-          <small>Kamera langsung (pastikan tumpukan es &amp; terpal terlihat)</small>
+          <strong>Ambil Foto Muatan (Kamera Panduan)</strong>
+          <small>Arahkan dari samping &amp; posisikan motor + es pas di dalam kotak</small>
         </div>
 
         <div *ngIf="capturedPhoto" class="captured-preview">
@@ -149,6 +149,30 @@
             Foto Ulang
           </ion-button>
         </div>
+      </div>
+
+      <!-- Status Analisis AI Offline -->
+      <div *ngIf="isAnalyzingAi" class="ai-status-box analyzing">
+        <ion-spinner name="dots" color="primary"></ion-spinner>
+        <span>AI sedang memeriksa kejelasan foto &amp; terpal...</span>
+      </div>
+
+      <div
+        *ngIf="!isAnalyzingAi && aiResult as res"
+        class="ai-status-box"
+        [class.passed]="res.passed"
+        [class.blocked]="!res.passed && aiFailedAttempts < 3"
+        [class.override]="!res.passed && aiFailedAttempts >= 3">
+        <div class="ai-status-title">
+          <ng-container *ngIf="res.passed">✅ AI Valid ({{ res.confidence | number:'1.0-0' }}%)</ng-container>
+          <ng-container *ngIf="!res.passed && aiFailedAttempts < 3">
+            ⛔ Ditolak AI ({{ aiFailedAttempts }}/2) — Wajib Foto Ulang
+          </ng-container>
+          <ng-container *ngIf="!res.passed && aiFailedAttempts >= 3">
+            🚩 Ditandai MERAH untuk Review Kepala Operasional (KO)
+          </ng-container>
+        </div>
+        <div class="ai-status-desc">{{ res.reason }}</div>
       </div>
 
       <!-- Tombol Submit Besar -->
@@ -219,7 +243,21 @@
         <div class="photo-modal-wrap" *ngIf="previewPhotoUrl">
           <img [src]="previewPhotoUrl" alt="Foto Muatan" />
         </div>
-      </ion-content>
+        <!-- Overlay Kamera Panduan Ala Scan KTP -->
+  <app-ktp-cargo-camera
+    *ngIf="isKtpCameraOpen && selectedTrip"
+    [isTarpaulinRequired]="selectedTrip.is_tarpaulin_required"
+    (photoCaptured)="onKtpPhotoCaptured($event)"
+    (cancelled)="onKtpCameraCancelled()">
+  </app-ktp-cargo-camera>
+</ion-content>
     </ng-template>
   </ion-modal>
+  <!-- Overlay Kamera Panduan Ala Scan KTP -->
+  <app-ktp-cargo-camera
+    *ngIf="isKtpCameraOpen && selectedTrip"
+    [isTarpaulinRequired]="selectedTrip.is_tarpaulin_required"
+    (photoCaptured)="onKtpPhotoCaptured($event)"
+    (cancelled)="onKtpCameraCancelled()">
+  </app-ktp-cargo-camera>
 </ion-content>

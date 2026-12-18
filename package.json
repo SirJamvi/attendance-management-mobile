@@ -1,6 +1,6 @@
 {
   "name": "attendance-mobile",
-  "version": "2.3.5",
+  "version": "2.4.0",
   "author": "Ionic Framework",
   "homepage": "https://ionicframework.com/",
   "scripts": {
@@ -46,7 +46,9 @@
     "@ionic/angular": "^8.0.0",
     "@ionic/pwa-elements": "^3.3.0",
     "@ionic/storage-angular": "^4.0.0",
+    "@tensorflow/tfjs": "^4.22.0",
     "axios": "^1.7.2",
+    "buffer": "^6.0.3",
     "ionicons": "^7.0.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",

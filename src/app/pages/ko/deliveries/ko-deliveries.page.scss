@@ -1253,4 +1253,45 @@ ion-content {
       color: #0284c7;
     }
   }
+
+  &.flagged-card {
+    border: 1.5px solid #f87171;
+    background: #fffafa;
+  }
+
+  .trip-ko-ai-note {
+    margin-top: 8px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    background: #f1f5f9;
+    color: #334155;
+
+    &.is-flagged {
+      background: #fef2f2;
+      color: #991b1b;
+    }
+  }
+
+  .trip-ko-review-actions {
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+}
+
+.trip-ko-filter-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.trip-ko-summary-grid .tks-box.danger {
+  border-color: #fca5a5;
+  background: #fef2f2;
+  strong {
+    color: #dc2626;
+  }
 }
