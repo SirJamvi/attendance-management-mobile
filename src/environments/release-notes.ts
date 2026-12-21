@@ -19,35 +19,35 @@ export const LATEST_RELEASE_ANNOUNCEMENT: ReleaseAnnouncementConfig = {
   version: APP_VERSION,
   holdSeconds: 15,
   title: 'Info Pembaruan Terbaru',
-  subtitle: 'Mohon baca aturan terbaru Closing POS Kasir/KO dan pembaruan sistem sebelum melanjutkan.',
+  subtitle: 'Mohon baca aturan terbaru Follow-Up Kasbon (> 3 Hari), QRIS Adin Crystal, & Gatekeeper Setor Uang sebelum melanjutkan.',
   highlights: [
     {
+      icon: 'sparkles-outline',
+      badge: 'QRIS + WA OTOMATIS',
+      title: 'Follow-Up Kasbon + Link QRIS Adin Crystal',
+      description:
+        'Pesan tagihan WhatsApp pelanggan kini otomatis menyertakan tautan QRIS resmi Adin Crystal lengkap dengan nominal tagihan agar pelanggan bisa langsung membayar.',
+    },
+    {
+      icon: 'time-outline',
+      badge: 'TANPA BATAS JAM',
+      title: 'Fleksibel Sepanjang Shift & Sinkron Antar-Shift',
+      description:
+        'Follow-Up Kasbon bisa dikerjakan kapan saja selama jam shift kerja aktif (tanpa batas 12:00–14:00 WIB) dan statusnya otomatis tersinkronisasi lintas shift selama 3 hari.',
+    },
+    {
       icon: 'shield-checkmark-outline',
-      badge: 'WAJIB KASIR / KO',
-      title: 'Nominal Setor Closing POS Wajib > Rp 0',
+      badge: 'SECURE KASBON > 3 HARI',
+      title: 'Kasbon > 3 Hari Wajib Di-Follow Up Sebelum Pulang',
       description:
-        'Saat menutup shift (Closing POS), kolom Nominal Setor ke Owner/Bank kini wajib diisi lebih dari Rp 0 selama ada uang fisik di laci (tidak bisa dibiarkan kosong atau Rp 0).',
+        'Jika masih ada pelanggan kasbon menunggak > 3 hari yang belum di-follow up dalam 3 hari terakhir, Absen Pulang kasir terkunci otomatis dan KPI bulanan akan terpotong.',
     },
     {
-      icon: 'checkmark-circle-outline',
-      badge: 'CARA INPUT',
-      title: 'Hitung Total Fisik Laci Sebelum Disetor',
+      icon: 'lock-closed-outline',
+      badge: 'WAJIB SETOR UANG',
+      title: 'Closing POS (> Rp 0) Syarat Absen Pulang Kasir',
       description:
-        'Isi Total Uang Fisik Laci dengan seluruh uang nyata di laci SEBELUM disetor (termasuk jika ada lebih/kurang), lalu isi Nominal Setor ke Owner/Bank. Sisa modal laci untuk besok otomatis dihitung sistem.',
-    },
-    {
-      icon: 'stats-chart-outline',
-      badge: 'AKURAT REAL-TIME',
-      title: 'Rekonsiliasi & Sinkronisasi Tutup Shift',
-      description:
-        'Modal Awal, Masuk Laci, Keluar Laci, Ekspektasi POS, dan Selisih (Variance) kini tercatat otomatis ke Buku Digital saat closing berhasil dikirim.',
-    },
-    {
-      icon: 'camera-outline',
-      badge: 'PENGINGAT DRIVER',
-      title: 'Konfirmasi Berangkat & Foto Terpal',
-      description:
-        'Setiap pesanan POS (Bulk maupun Single) tetap wajib dikonfirmasi berangkat beserta foto muatan (terpal wajib sebelum 18:00 WIB) sebagai komponen KPI dan syarat absen pulang.',
+        'Setiap kasir (Kasir, KO+Kasir, Driver+Kasir) wajib mengisi Form Closing POS Mobile dengan nominal setor > Rp 0 sebelum absen pulang. Bila uang tunai nihil (Rp 0), ajukan Bypass ke KO/Owner.',
     },
   ],
 };

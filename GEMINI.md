@@ -1,6 +1,6 @@
 # 📋 Attendance & Operations Management (Mobile & Backend)
 > **Konteks Proyek & Aturan Tetap untuk Antigravity AI**  
-> Terakhir diperbarui: 3 Desember 2026
+> Terakhir diperbarui: 21 Desember 2026
 
 Dokumen ini berisi seluruh ringkasan arsitektur, basis data, aturan bisnis, dan fitur yang telah diimplementasikan. File ini dibaca otomatis di setiap room baru untuk menghemat token dan menjaga konsistensi kode.
 
@@ -97,6 +97,12 @@ Dokumen ini berisi seluruh ringkasan arsitektur, basis data, aturan bisnis, dan 
   - Jika salah satu dari 4 job tidak terpenuhi, upah hari tersebut otomatis **fallback ke upah shift/role bawaan sistem**.
 * **Gatekeeper Opname Pagi & Sore untuk Role Kasir (`KasirOpnameGatekeeperService`)**:
   - Seluruh user ber-role `kasir` (Kasir murni, `KO + Kasir`, `Driver + Kasir`) **wajib menyelesaikan Opname Stok Pagi** sebelum bisa **Check-In**, dan **wajib menyelesaikan Opname Stok Sore** sebelum bisa **Check-Out** (mendukung input via Mobile maupun two-way sync `opname_sessions` Web POS, serta tetap mendukung bypass KO/Owner & cuti).
+* **System Secure Follow-Up Kasbon (> 3 Hari) & QRIS Adin Crystal**:
+  - Form `ko-followup-kasbon` bersifat fleksibel sepanjang jam shift kerja kasir (`00:00–23:59`, tanpa batas jam 12:00–14:00, tanpa `is_late_submission`, dan bisa dibuka/dikirim ulang).
+  - Klik tombol **Chat WA** pada mobile otomatis mencatat log permanen per pelanggan ke `kasbon_followup_logs` (`POST /api/v1/ko/checksheets/kasbon/log-followup`) yang tersinkronisasi lintas shift selama 3 hari terakhir, serta menyisipkan link halaman QRIS publik resmi Adin Crystal (`/qris/adin-crystal?nominal=...`) ke teks WhatsApp.
+  - Pelanggan kasbon usia **> 3 hari** yang belum di-follow up dalam 3 hari terakhir memicu: (1) pemblokiran **Check-Out** kasir (`KASIR_CHECKOUT_KASBON_BLOCKED`), (2) pemotongan KPI otomatis (`ko_kpi_kasbon_penalty_per_customer`, default Rp 5.000/pelanggan), dan (3) Alert merah di Dashboard Owner (`admin.dashboard`).
+* **Gatekeeper Setor Uang Closing POS (`kasir_cash_handover_checkout`)**:
+  - Seluruh user ber-role `kasir` (Kasir murni, `KO + Kasir`, `Driver + Kasir`) **wajib submit `kasir-closing-pos` milik dirinya sendiri (`user_id`) dengan nominal setor (`cash_handover_amount`) > Rp 0** sebelum bisa **Check-Out** (`KASIR_CHECKOUT_HANDOVER_BLOCKED`; bila uang tunai laci nihil Rp 0 wajib Bypass Checkout KO/Owner).
 
 ---
 
@@ -122,6 +128,9 @@ Dokumen ini berisi seluruh ringkasan arsitektur, basis data, aturan bisnis, dan 
     - `npm run release:minor` $\rightarrow$ Penambahan fitur baru (naikkan angka tengah & reset belakang ke `0`, misal `2.1.0` $\rightarrow$ `2.2.0`).
     - `npm run release:major` $\rightarrow$ Rombak besar / breaking change / wajib update APK native (naikkan angka depan, misal `2.1.0` $\rightarrow$ `3.0.0`).
   - Skrip ini otomatis menyinkronkan `package.json`, `src/environments/app-version.ts` (tampil dinamis di layar **Login** & **Profil** + badge `(OTA)` dari `OtaUpdateService`), dan `android/app/build.gradle` (`versionName` & `versionCode +1`).
+* **Otomatisasi Release Notes Pop-Up 15 Detik (`src/environments/release-notes.ts` — WAJIB Tanpa Perintah User)**:
+  - Setiap kali ada penambahan fitur baru atau perubahan aturan penting pada `attendance-management-mobile`, **sebelum** menjalankan `npm run build`, `npm run ota:publish:staging`, `npm run ota:publish:prod`, atau `git push`, Antigravity **WAJIB OTOMATIS** memperbarui `src/environments/release-notes.ts` (`LATEST_RELEASE_ANNOUNCEMENT`: `subtitle` & `highlights`) agar pop-up pengumuman wajib 15 detik (`WhatsNewOverlayComponent`) selalu menampilkan informasi rilis terbaru.
+  - Gunakan hanya nama icon Ionicons yang sudah terdaftar di `WhatsNewOverlayComponent`: `sparkles-outline`, `camera-outline`, `shield-checkmark-outline`, `notifications-outline`, `stats-chart-outline`, `eye-outline`, `lock-closed-outline`, `checkmark-circle-outline`, `time-outline`.
 * **Perintah Cepat OTA Otomatis (Terminal Lokal Windows — Tanpa cPanel / SSH)**:
   - **Konfigurasi Lokal**: URL server dan secret OTA disimpan pada file lokal `.env.ota` (gitignored; template tersedia di `.env.ota.example`). Secret dicocokkan dengan `OTA_PUBLISH_SECRET` (atau fallback `BUKU_DIGITAL_SECRET`) via header `X-Ota-Secret` ke endpoint `POST /api/v1/app/publish-ota`.
   - **Trigger Prompt User `"lakukan ota staging"`**:
