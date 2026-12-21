@@ -15,6 +15,14 @@ export interface Branch {
   phone?: string | null;
 }
 
+export interface DutyRoleOption {
+  key: string;
+  roles: string[];
+  label: string;
+  description: string;
+  is_double_job: boolean;
+}
+
 export interface User {
   id: number;
   name: string;
@@ -27,6 +35,12 @@ export interface User {
   is_kasir?: boolean;
   is_double_job_kasir?: boolean;
   can_access_ko_management?: boolean;
+  has_multiple_roles?: boolean;
+  active_duty_roles?: string[];
+  active_role_label?: string;
+  duty_role_locked?: boolean;
+  needs_duty_role_selection?: boolean;
+  available_duty_modes?: DutyRoleOption[];
   branch_id?: number | null;
   branch_name?: string | null;
   phone?: string;
@@ -90,6 +104,12 @@ export interface AttendanceStatusMeta {
   duty_branch_name?: string | null;
   duty_shift_id?: number | null;
   duty_shift_name?: string | null;
+  has_multiple_roles?: boolean;
+  active_duty_roles?: string[];
+  active_role_label?: string;
+  duty_role_locked?: boolean;
+  needs_duty_role_selection?: boolean;
+  available_duty_modes?: DutyRoleOption[];
   previous_sessions?: any[];
   current_session_number?: number;
   can_check_in_next_session?: boolean;
@@ -133,6 +153,7 @@ export interface Attendance {
   check_out_photo: string | null;
   check_out_location: { latitude: number; longitude: number } | null;
   status: 'present' | 'late' | 'pending' | string;
+  duty_roles?: string[] | null;
   auto_checksheet?: any;
 }
 

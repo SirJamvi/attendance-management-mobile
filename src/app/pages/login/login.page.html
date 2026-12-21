@@ -101,6 +101,19 @@
   </div>
 </ion-content>
 
+<!-- Pop-up Pemilihan Mode Tugas Harian (User Multi-Role) -->
+<app-duty-role-select-modal
+  [isOpen]="isDutyRoleModalOpen"
+  [options]="dutyRoleOptions"
+  [selectedRoles]="selectedDutyRoles"
+  [canDismiss]="false"
+  [isSubmitting]="isSavingDutyRole"
+  title="Pilih Mode Tugas Hari Ini"
+  subtitle="Tentukan apakah Anda bertugas Single Role atau Double Role untuk shift hari ini."
+  confirmText="Lanjutkan"
+  (modeConfirmed)="onDutyRoleConfirmed($event)"
+></app-duty-role-select-modal>
+
 <!-- Pop-up Pemilihan Cabang Tugas Pasca-Login (AJAX Modal - Non Driver) -->
 <app-branch-select-modal
   [isOpen]="isBranchModalOpen"

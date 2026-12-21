@@ -59,6 +59,13 @@ export class TabsPage implements OnInit, OnDestroy {
     { label: 'Profil',     icon: 'person-outline',   route: '/tabs/profile'                  },
   ];
 
+  kasirOnlyMenuItems: MenuItem[] = [
+    { label: 'Riwayat', icon: 'time-outline',     route: '/tabs/kasir/checksheets/history' },
+    { label: 'Cuti',    icon: 'calendar-outline', route: '/tabs/kasir/leave'               },
+    { label: 'Kasbon',  icon: 'cash-outline',     route: '/cash-advance'                   },
+    { label: 'Profil',  icon: 'person-outline',   route: '/tabs/profile'                   },
+  ];
+
   salesMenuItems: MenuItem[] = [
     { label: 'Visit',    icon: 'add-circle-outline',     route: '/tabs/sales/visit-create' },
     { label: 'Laporan',  icon: 'document-text-outline',  route: '/tabs/sales/daily-report' },
@@ -69,8 +76,31 @@ export class TabsPage implements OnInit, OnDestroy {
 
   get menuOpen() { return this.radialMenuService.isOpen; }
 
-  get isKoRole(): boolean {
+  get isKoTabMode(): boolean {
+    if (this.authService.hasMultipleRoles(this.currentUser)) {
+      return this.authService.canAccessKoManagement(this.currentUser) && !this.isKasirOnlyTabMode;
+    }
     return this.authService.isKoRole(this.userRole);
+  }
+
+  get isKasirOnlyTabMode(): boolean {
+    return this.authService.isActiveKasirOnlyMode(this.currentUser)
+      && !this.authService.canAccessKoManagement(this.currentUser);
+  }
+
+  get isDriverTabMode(): boolean {
+    if (this.authService.hasMultipleRoles(this.currentUser)) {
+      return this.authService.isActiveDriver(this.currentUser);
+    }
+    return this.userRole === 'driver';
+  }
+
+  get isSalesTabMode(): boolean {
+    return !this.isKoTabMode && !this.isKasirOnlyTabMode && !this.isDriverTabMode && this.userRole === 'sales';
+  }
+
+  get isKoRole(): boolean {
+    return this.isKoTabMode;
   }
 
   constructor(
@@ -106,7 +136,7 @@ export class TabsPage implements OnInit, OnDestroy {
       if (u?.role) {
         this.userRole = u.role;
       }
-      if (u?.role === 'driver') {
+      if (this.authService.isActiveDriver(u)) {
         this.tripConfirmationService.startPolling();
       } else {
         this.tripConfirmationService.stopPolling();
@@ -169,10 +199,12 @@ export class TabsPage implements OnInit, OnDestroy {
       this.radialMenuService.close();
     } else {
       let items = this.salesMenuItems;
-      if (this.isKoRole) {
+      if (this.isKasirOnlyTabMode) {
+        items = this.kasirOnlyMenuItems;
+      } else if (this.isKoTabMode) {
         items = this.koMenuItems;
-      } else if (this.userRole === 'driver') {
-        items = this.authService.isDriverWithKasir(this.currentUser)
+      } else if (this.isDriverTabMode) {
+        items = this.authService.isActiveDriverWithKasir(this.currentUser)
           ? [
               { label: 'Tugas Kasir', icon: 'storefront-outline', route: '/tabs/driver/kasir-jobs' },
               ...this.driverMenuItems,

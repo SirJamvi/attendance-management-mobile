@@ -46,7 +46,7 @@ export class HomePage implements OnDestroy {
       return;
     }
 
-    const targetRoute = this.authService.getDefaultRouteForRole(user.role);
+    const targetRoute = this.authService.getDefaultRouteForUser(user);
     this.router.navigate([targetRoute], { replaceUrl: true });
   }
 

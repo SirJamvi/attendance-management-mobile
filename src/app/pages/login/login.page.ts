@@ -19,7 +19,8 @@ import { OtaUpdateService } from 'src/app/services/ota-update.service';
 import { APP_VERSION } from 'src/environments/app-version';
 import { BranchSelectModalComponent } from 'src/app/components/branch-select-modal/branch-select-modal.component';
 import { DriverDutySetupModalComponent } from 'src/app/components/driver-duty-setup-modal/driver-duty-setup-modal.component';
-import { Branch, User, OperationalShift } from 'src/app/types/api.types';
+import { DutyRoleSelectModalComponent } from 'src/app/components/duty-role-select-modal/duty-role-select-modal.component';
+import { Branch, DutyRoleOption, User, OperationalShift } from 'src/app/types/api.types';
 import { environment } from 'src/environments/environment';
 import { Capacitor } from '@capacitor/core';
 import { SocialLogin } from '@capgo/capacitor-social-login';
@@ -37,7 +38,8 @@ declare const google: any;
     IonContent,
     IonItem, IonLabel, IonInput, IonButton, IonIcon, IonText, IonSpinner,
     BranchSelectModalComponent,
-    DriverDutySetupModalComponent
+    DriverDutySetupModalComponent,
+    DutyRoleSelectModalComponent
   ]
 })
 export class LoginPage implements OnInit {
@@ -57,6 +59,12 @@ export class LoginPage implements OnInit {
   isGoogleSubmitting = false;
   showPassword = false;
   errorMessage = '';
+
+  // State Pop-up Pemilihan Mode Tugas Harian (Multi-Role)
+  isDutyRoleModalOpen = false;
+  isSavingDutyRole = false;
+  dutyRoleOptions: DutyRoleOption[] = [];
+  selectedDutyRoles: string[] = [];
 
   // State Pop-up Pemilihan Cabang Pasca-Login (KO / Kasir / Sales)
   isBranchModalOpen = false;
@@ -365,6 +373,61 @@ export class LoginPage implements OnInit {
 
     this.pendingUser = user;
 
+    // Jika user memiliki lebih dari 1 role & belum terkunci Check-In, minta pilih mode tugas dulu
+    if (
+      user.has_multiple_roles &&
+      !user.duty_role_locked &&
+      Array.isArray(user.available_duty_modes) &&
+      user.available_duty_modes.length > 1
+    ) {
+      this.dutyRoleOptions = user.available_duty_modes;
+      this.selectedDutyRoles = user.active_duty_roles ?? user.all_roles ?? [user.role];
+      this.isDutyRoleModalOpen = true;
+      return;
+    }
+
+    await this.continuePostLoginBranchSetup(user);
+  }
+
+  onDutyRoleConfirmed(option: DutyRoleOption) {
+    if (!this.pendingUser || this.isSavingDutyRole) return;
+    this.isSavingDutyRole = true;
+
+    this.attendanceService.updateDutyRoles(option.roles).subscribe({
+      next: async (res) => {
+        this.isSavingDutyRole = false;
+        this.isDutyRoleModalOpen = false;
+
+        const data = res?.data;
+        const updatedRoles = data?.active_duty_roles ?? option.roles;
+        const updatedLabel = data?.active_role_label ?? option.label;
+
+        await this.authService.updateActiveDutyRoles({
+          active_duty_roles: updatedRoles,
+          active_role_label: updatedLabel,
+          needs_duty_role_selection: false,
+          duty_role_locked: Boolean(data?.duty_role_locked),
+        });
+
+        this.pendingUser = {
+          ...this.pendingUser!,
+          active_duty_roles: updatedRoles,
+          active_role_label: updatedLabel,
+          needs_duty_role_selection: false,
+        };
+
+        await this.showToast(`Mode tugas hari ini: ${option.label}`, 'success');
+        await this.continuePostLoginBranchSetup(this.pendingUser);
+      },
+      error: async (err) => {
+        this.isSavingDutyRole = false;
+        const msg = err?.error?.message || 'Gagal menyimpan mode tugas hari ini.';
+        await this.showToast(msg, 'danger');
+      },
+    });
+  }
+
+  private async continuePostLoginBranchSetup(user: User) {
     // Bersihkan cache lama dan ambil daftar cabang segar pasca-login
     this.branchService.clearCache();
     this.branchService.getBranches(true).subscribe({
@@ -373,8 +436,8 @@ export class LoginPage implements OnInit {
           this.branches = res.data;
           this.selectedBranchId = user.branch_id || this.branches[0].id;
 
-          // Jika role DRIVER: Muat daftar shift & buka Modal 2-Langkah (Cabang + Shift)
-          if (user.role === 'driver') {
+          // Jika mode tugas hari ini mencakup DRIVER: Muat daftar shift & buka Modal 2-Langkah (Cabang + Shift)
+          if (this.authService.isActiveDriver(user)) {
             this.attendanceService.getShifts().subscribe({
               next: (shiftRes) => {
                 if (shiftRes?.data?.shifts && shiftRes.data.shifts.length > 0) {
@@ -470,7 +533,7 @@ export class LoginPage implements OnInit {
   }
 
   private async proceedToApp(user: User) {
-    const targetRoute = this.authService.getDefaultRouteForRole(user.role);
+    const targetRoute = this.authService.getDefaultRouteForUser(user);
     if (targetRoute !== '/login') {
       this.router.navigate([targetRoute], { replaceUrl: true });
     } else {

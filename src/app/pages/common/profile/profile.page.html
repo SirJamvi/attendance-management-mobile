@@ -54,6 +54,17 @@
           </div>
         </div>
 
+        <div class="info-row" *ngIf="user?.has_multiple_roles">
+          <ion-icon name="briefcase" color="secondary"></ion-icon>
+          <div class="info-text">
+            <p class="info-label">MODE TUGAS AKTIF</p>
+            <h3 class="info-value">
+              {{ user?.active_role_label || getRoleName() }}
+              <small *ngIf="user?.duty_role_locked"> (Terkunci)</small>
+            </h3>
+          </div>
+        </div>
+
         <div class="info-row">
           <ion-icon name="information-circle-outline" color="primary"></ion-icon>
           <div class="info-text">

@@ -137,6 +137,10 @@
         <ion-icon name="time-outline"></ion-icon>
         <span>Shift Tugas: <strong>{{ selectedShiftName }}</strong></span>
       </div>
+      <div *ngIf="attendanceToday && hasMultipleRoles && activeRoleLabel" class="duty-branch-active-row" style="margin-top: 6px;">
+        <ion-icon name="lock-closed-outline"></ion-icon>
+        <span>Mode Tugas: <strong>{{ activeRoleLabel }}</strong> <small>(Terkunci)</small></span>
+      </div>
     </div>
 
     <!-- SECTION C0: SYARAT ABSEN MASUK (KASIR: OPNAME PAGI) -->
@@ -264,6 +268,23 @@
             : (isDayOff ? 'Foto selfie untuk pengajuan darurat.' : 'Foto selfie untuk kehadiran.')) }}
       </div>
 
+      <!-- Mode Tugas Sesi Ini (Multi-Role, sebelum Check-In) -->
+      <div *ngIf="hasMultipleRoles" class="duty-mode-bar" [class.needs-pick]="needsDutyRoleSelection" (click)="openDutyRoleModal()">
+        <div class="duty-mode-left">
+          <ion-icon name="briefcase-outline"></ion-icon>
+          <div class="duty-mode-texts">
+            <span class="duty-mode-lbl">Mode Tugas Sesi Ini</span>
+            <span class="duty-mode-val">
+              {{ needsDutyRoleSelection ? 'Belum dipilih — Ketuk untuk memilih' : (activeRoleLabel || 'Pilih Mode Tugas') }}
+            </span>
+          </div>
+        </div>
+        <div class="duty-mode-badge" [class.warn]="needsDutyRoleSelection">
+          <span>{{ needsDutyRoleSelection ? 'Wajib Pilih' : 'Ubah Mode' }}</span>
+          <ion-icon name="chevron-forward-outline"></ion-icon>
+        </div>
+      </div>
+
       <!-- Driver Active Duty Setup Bar (Cabang & Shift) -->
       <div *ngIf="isDriver" class="driver-duty-bar" (click)="openDriverDutyModal()">
         <div class="duty-bar-col">
@@ -354,14 +375,15 @@
           size="large"
           class="ui-btn submit-btn"
           [class.danger]="isDayOff"
-          [disabled]="isSubmitDisabled || isCheckinLocked || isSubmitting"
+          [disabled]="isSubmitDisabled || isCheckinLocked || needsDutyRoleSelection || isSubmitting"
           (click)="submitCheckIn()">
-          <ion-icon slot="start" [name]="isCheckinLocked ? 'lock-closed-outline' : (isSubmitting ? 'hourglass-outline' : (locationData ? 'send-outline' : 'location-outline'))"></ion-icon>
+          <ion-icon slot="start" [name]="(isCheckinLocked || needsDutyRoleSelection) ? 'lock-closed-outline' : (isSubmitting ? 'hourglass-outline' : (locationData ? 'send-outline' : 'location-outline'))"></ion-icon>
           <ion-spinner *ngIf="isSubmitting" name="crescent" slot="start"></ion-spinner>
-          <span *ngIf="isCheckinLocked">Absen Masuk Terkunci (Opname Dulu)</span>
-          <span *ngIf="!isCheckinLocked && !photoData">Ambil Foto Selfie Dulu</span>
-          <span *ngIf="!isCheckinLocked && photoData && !locationData">Menunggu Lokasi GPS...</span>
-          <span *ngIf="!isCheckinLocked && photoData && locationData">{{ isDayOff ? 'Ajukan Presensi Darurat' : 'Kirim Presensi Masuk' }}</span>
+          <span *ngIf="needsDutyRoleSelection">Pilih Mode Tugas Dulu</span>
+          <span *ngIf="!needsDutyRoleSelection && isCheckinLocked">Absen Masuk Terkunci (Opname Dulu)</span>
+          <span *ngIf="!needsDutyRoleSelection && !isCheckinLocked && !photoData">Ambil Foto Selfie Dulu</span>
+          <span *ngIf="!needsDutyRoleSelection && !isCheckinLocked && photoData && !locationData">Menunggu Lokasi GPS...</span>
+          <span *ngIf="!needsDutyRoleSelection && !isCheckinLocked && photoData && locationData">{{ isDayOff ? 'Ajukan Presensi Darurat' : 'Kirim Presensi Masuk' }}</span>
         </ion-button>
 
         <div *ngIf="helpText" class="ui-help" [class.bad]="isCheckinLocked" style="margin-top: 8px;">
@@ -631,3 +653,17 @@
   (dutyConfirmed)="onDriverDutyConfirmedFromModal($event)"
   (dismiss)="closeDriverDutyModal()"
 ></app-driver-duty-setup-modal>
+
+<!-- Pop-up Pilih Mode Tugas (Single Role vs Double Role sebelum Check-In) -->
+<app-duty-role-select-modal
+  [isOpen]="isDutyRoleModalOpen"
+  [options]="availableDutyModes"
+  [selectedRoles]="activeDutyRoles"
+  [canDismiss]="!needsDutyRoleSelection || previousSessions.length > 0"
+  [isSubmitting]="isSavingDutyRole"
+  title="Pilih Mode Tugas Sesi Ini"
+  subtitle="Pilihan dapat diubah bebas sebelum Check-In. Setelah Check-In, mode tugas terkunci untuk sesi ini."
+  confirmText="Simpan Mode Tugas"
+  (modeConfirmed)="onDutyRoleConfirmed($event)"
+  (dismiss)="closeDutyRoleModal()"
+></app-duty-role-select-modal>

@@ -2,8 +2,8 @@
 
   <ion-router-outlet></ion-router-outlet>
 
-  <!-- TAB BAR UNTUK KO / KASIR -->
-  <ion-tab-bar slot="bottom" *ngIf="isKoRole" class="custom-tab-bar">
+  <!-- TAB BAR UNTUK KO / KASIR (MANAJEMEN KO) -->
+  <ion-tab-bar slot="bottom" *ngIf="isKoTabMode" class="custom-tab-bar">
 
     <ion-tab-button tab="ko/attendance" class="tab-btn">
       <div class="icon-wrapper">
@@ -50,8 +50,56 @@
 
   </ion-tab-bar>
 
+  <!-- TAB BAR UNTUK KASIR SAJA (TANPA KO MANAGEMENT & TANPA DRIVER) -->
+  <ion-tab-bar slot="bottom" *ngIf="isKasirOnlyTabMode" class="custom-tab-bar">
+
+    <ion-tab-button tab="kasir/attendance" class="tab-btn">
+      <div class="icon-wrapper">
+        <ion-icon name="location-outline" class="tab-icon"></ion-icon>
+      </div>
+      <ion-label class="tab-label">Presensi</ion-label>
+    </ion-tab-button>
+
+    <ion-tab-button tab="kasir/checksheets" class="tab-btn">
+      <div class="icon-wrapper">
+        <ion-icon name="storefront-outline" class="tab-icon"></ion-icon>
+      </div>
+      <ion-label class="tab-label">Tugas Kasir</ion-label>
+    </ion-tab-button>
+
+    <!-- MAIN MENU BUTTON -->
+    <div class="main-menu-slot">
+      <button
+        type="button"
+        class="main-menu-btn"
+        (click)="toggleMenu()"
+        aria-label="Menu"
+      >
+        <div class="main-menu-circle">
+          <ion-icon [name]="menuOpen ? 'close' : 'grid-outline'" class="main-icon"></ion-icon>
+        </div>
+        <span class="main-label">Menu</span>
+      </button>
+    </div>
+
+    <ion-tab-button tab="kasir/checksheets/history" class="tab-btn">
+      <div class="icon-wrapper">
+        <ion-icon name="time-outline" class="tab-icon"></ion-icon>
+      </div>
+      <ion-label class="tab-label">Riwayat</ion-label>
+    </ion-tab-button>
+
+    <ion-tab-button tab="profile" class="tab-btn">
+      <div class="icon-wrapper">
+        <ion-icon name="person-outline" class="tab-icon"></ion-icon>
+      </div>
+      <ion-label class="tab-label">Profil</ion-label>
+    </ion-tab-button>
+
+  </ion-tab-bar>
+
   <!-- TAB BAR UNTUK DRIVER -->
-  <ion-tab-bar slot="bottom" *ngIf="userRole === 'driver'" class="custom-tab-bar">
+  <ion-tab-bar slot="bottom" *ngIf="isDriverTabMode" class="custom-tab-bar">
 
     <ion-tab-button tab="driver/attendance" class="tab-btn">
       <div class="icon-wrapper">
@@ -99,7 +147,7 @@
   </ion-tab-bar>
 
   <!-- TAB BAR UNTUK SALES -->
-  <ion-tab-bar slot="bottom" *ngIf="userRole === 'sales'" class="custom-tab-bar">
+  <ion-tab-bar slot="bottom" *ngIf="isSalesTabMode" class="custom-tab-bar">
 
     <ion-tab-button tab="sales/dashboard" class="tab-btn">
       <div class="icon-wrapper">

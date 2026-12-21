@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { ApiClient } from './api-client';
 import { Storage } from './storage';
-import { AuthResponse, User, ApiResponse } from '../types/api.types';
+import { AuthResponse, DutyRoleOption, User, ApiResponse } from '../types/api.types';
 import { BehaviorSubject, Observable, firstValueFrom } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 
@@ -229,6 +229,112 @@ export class AuthService {
 
   isWebOnlyRole(role?: string | null): boolean {
     return role === 'owner' || role === 'admin';
+  }
+
+  hasMultipleRoles(user?: User | null): boolean {
+    const target = user ?? this.currentUser.value;
+    if (!target) return false;
+    if (typeof target.has_multiple_roles === 'boolean') {
+      return target.has_multiple_roles;
+    }
+    const opRoles = (target.all_roles ?? [target.role])
+      .map((r) => String(r).toLowerCase().trim())
+      .filter((r) => ['ko', 'kasir', 'driver', 'sales'].includes(r));
+    return new Set(opRoles).size > 1;
+  }
+
+  getActiveDutyRoles(user?: User | null): string[] {
+    const target = user ?? this.currentUser.value;
+    if (!target) return [];
+    if (Array.isArray(target.active_duty_roles) && target.active_duty_roles.length > 0) {
+      return target.active_duty_roles.map((r) => String(r).toLowerCase().trim()).filter(Boolean);
+    }
+    if (Array.isArray(target.all_roles) && target.all_roles.length > 0) {
+      return target.all_roles.map((r) => String(r).toLowerCase().trim()).filter(Boolean);
+    }
+    return target.role ? [String(target.role).toLowerCase().trim()] : [];
+  }
+
+  hasActiveDutyRole(role: string, user?: User | null): boolean {
+    const norm = role.toLowerCase().trim();
+    return this.getActiveDutyRoles(user).includes(norm);
+  }
+
+  isActiveDriver(user?: User | null): boolean {
+    return this.hasActiveDutyRole('driver', user);
+  }
+
+  isActiveKasir(user?: User | null): boolean {
+    return this.hasActiveDutyRole('kasir', user);
+  }
+
+  isActiveKo(user?: User | null): boolean {
+    return this.hasActiveDutyRole('ko', user);
+  }
+
+  isActiveKasirOnlyMode(user?: User | null): boolean {
+    const roles = this.getActiveDutyRoles(user);
+    return roles.includes('kasir') && !roles.includes('driver') && !roles.includes('ko');
+  }
+
+  isActiveDriverWithKasir(user?: User | null): boolean {
+    const roles = this.getActiveDutyRoles(user);
+    return roles.includes('driver') && roles.includes('kasir');
+  }
+
+  isDutyRoleLocked(user?: User | null): boolean {
+    const target = user ?? this.currentUser.value;
+    return Boolean(target?.duty_role_locked);
+  }
+
+  needsDutyRoleSelection(user?: User | null): boolean {
+    const target = user ?? this.currentUser.value;
+    return Boolean(target?.needs_duty_role_selection);
+  }
+
+  async updateActiveDutyRoles(state: {
+    has_multiple_roles?: boolean;
+    active_duty_roles?: string[];
+    active_role_label?: string;
+    duty_role_locked?: boolean;
+    needs_duty_role_selection?: boolean;
+    available_duty_modes?: DutyRoleOption[];
+  }): Promise<void> {
+    const current = this.currentUser.value;
+    if (!current) return;
+
+    const updated: User = {
+      ...current,
+      ...(state.has_multiple_roles !== undefined ? { has_multiple_roles: state.has_multiple_roles } : {}),
+      ...(state.active_duty_roles !== undefined ? { active_duty_roles: state.active_duty_roles } : {}),
+      ...(state.active_role_label !== undefined ? { active_role_label: state.active_role_label } : {}),
+      ...(state.duty_role_locked !== undefined ? { duty_role_locked: state.duty_role_locked } : {}),
+      ...(state.needs_duty_role_selection !== undefined
+        ? { needs_duty_role_selection: state.needs_duty_role_selection }
+        : {}),
+      ...(state.available_duty_modes !== undefined ? { available_duty_modes: state.available_duty_modes } : {}),
+    };
+    await this.storage.saveUser(updated);
+    this.currentUser.next(updated);
+  }
+
+  getDefaultRouteForUser(user?: User | null): string {
+    const target = user ?? this.currentUser.value;
+    if (!target) return '/login';
+
+    if (this.hasMultipleRoles(target)) {
+      if (this.isActiveKasirOnlyMode(target) && !this.canAccessKoManagement(target)) {
+        return '/tabs/kasir';
+      }
+      if (this.isActiveDriver(target)) {
+        return '/tabs/driver';
+      }
+      if (this.isActiveKo(target) || this.isActiveKasir(target)) {
+        return '/tabs/ko';
+      }
+    }
+
+    return this.getDefaultRouteForRole(target.role);
   }
 
   getDefaultRouteForRole(role?: string | null): string {

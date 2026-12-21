@@ -99,6 +99,55 @@ export const routes: Routes = [
       },
 
       // ==========================================
+      // RUTE KHUSUS KASIR SAJA (DRIVER+KASIR MODE KASIR / KASIR MURNI)
+      // ==========================================
+      {
+        path: 'kasir',
+        children: [
+          {
+            path: 'attendance',
+            loadComponent: () =>
+              import('./pages/common/attendance-screen/attendance-screen.page').then(
+                (m) => m.AttendanceScreenPage
+              ),
+          },
+          {
+            path: 'checksheets',
+            loadComponent: () =>
+              import('./pages/ko/checksheets/ko-checksheets.page').then(
+                (m) => m.KoChecksheetsPage
+              ),
+          },
+          {
+            path: 'checksheets/history',
+            loadComponent: () =>
+              import('./pages/ko/checksheet-history/ko-checksheet-history.page').then(
+                (m) => m.KoChecksheetHistoryPage
+              ),
+          },
+          {
+            path: 'checksheets/form/:slug',
+            loadComponent: () =>
+              import('./pages/common/checksheet-form/checksheet-form.page').then(
+                (m) => m.ChecksheetFormPage
+              ),
+          },
+          {
+            path: 'leave',
+            loadComponent: () =>
+              import('./pages/common/leave-list/leave-list.page').then(
+                (m) => m.LeaveListPage
+              ),
+          },
+          {
+            path: '',
+            redirectTo: 'attendance',
+            pathMatch: 'full',
+          },
+        ],
+      },
+
+      // ==========================================
       // RUTE KHUSUS DRIVER
       // ==========================================
       {

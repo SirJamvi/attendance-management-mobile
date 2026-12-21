@@ -18,7 +18,7 @@ import {
   cubeOutline, podiumOutline, speedometerOutline, clipboardOutline,
   checkmarkDoneOutline, statsChartOutline, closeOutline, trashOutline, warning,
   sendOutline, checkmark, storefrontOutline, informationCircleOutline, chevronForward,
-  personCircleOutline, cardOutline, locationOutline, hourglassOutline
+  personCircleOutline, cardOutline, locationOutline, hourglassOutline, briefcaseOutline
 } from 'ionicons/icons';
 import { Geolocation, Position } from '@capacitor/geolocation';
 
@@ -27,6 +27,7 @@ import { LoadingSpinnerComponent } from '../../../components/loading-spinner/loa
 import { BranchBadgeComponent } from '../../../components/branch-badge/branch-badge.component';
 import { BranchSelectModalComponent } from '../../../components/branch-select-modal/branch-select-modal.component';
 import { DriverDutySetupModalComponent } from '../../../components/driver-duty-setup-modal/driver-duty-setup-modal.component';
+import { DutyRoleSelectModalComponent } from '../../../components/duty-role-select-modal/duty-role-select-modal.component';
 import { AttendanceService } from '../../../services/attendance';
 import { AuthService } from '../../../services/auth';
 import { BranchService } from '../../../services/branch.service';
@@ -39,6 +40,7 @@ import {
   CheckoutEligibility,
   CheckoutRequirement,
   DriverDepartureTrip,
+  DutyRoleOption,
   User,
   OperationalShift
 } from '../../../types/api.types';
@@ -57,6 +59,7 @@ import {
     BranchBadgeComponent,
     BranchSelectModalComponent,
     DriverDutySetupModalComponent,
+    DutyRoleSelectModalComponent,
     IonContent, IonHeader, IonTitle, IonToolbar, IonButton, IonButtons,
     IonBackButton, IonIcon, IonSpinner, IonModal, IonTextarea,
     IonRefresher, IonRefresherContent
@@ -110,6 +113,17 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
   selectedShiftId: number | null = null;
   selectedShiftName: string | null = null;
   isDriverDutyModalOpen = false;
+
+  // Multi-Role Duty Mode Setup
+  hasMultipleRoles = false;
+  activeDutyRoles: string[] = [];
+  activeRoleLabel = '';
+  dutyRoleLocked = false;
+  needsDutyRoleSelection = false;
+  availableDutyModes: DutyRoleOption[] = [];
+  isDutyRoleModalOpen = false;
+  isSavingDutyRole = false;
+  private justCheckedOutInThisView = false;
 
   get isShiftMatch(): boolean {
     if (this.isDayOff || !this.scheduledShiftId || !this.selectedShiftId) {
@@ -175,8 +189,65 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
       cubeOutline, podiumOutline, speedometerOutline, clipboardOutline,
       checkmarkDoneOutline, statsChartOutline, closeOutline, trashOutline, warning,
       sendOutline, checkmark, storefrontOutline, informationCircleOutline, chevronForward,
-      personCircleOutline, locationOutline, hourglassOutline
+      personCircleOutline, locationOutline, hourglassOutline, briefcaseOutline
     });
+  }
+
+  openDutyRoleModal() {
+    if (this.dutyRoleLocked || !this.hasMultipleRoles || this.availableDutyModes.length === 0) {
+      return;
+    }
+    this.isDutyRoleModalOpen = true;
+  }
+
+  closeDutyRoleModal() {
+    this.isDutyRoleModalOpen = false;
+  }
+
+  onDutyRoleConfirmed(option: DutyRoleOption) {
+    if (this.isSavingDutyRole) return;
+    this.isSavingDutyRole = true;
+
+    this.attendanceService.updateDutyRoles(option.roles).subscribe({
+      next: async (res) => {
+        this.isSavingDutyRole = false;
+        this.isDutyRoleModalOpen = false;
+        this.justCheckedOutInThisView = false;
+
+        const data = res?.data;
+        const updatedRoles = data?.active_duty_roles ?? option.roles;
+        const updatedLabel = data?.active_role_label ?? option.label;
+
+        this.activeDutyRoles = updatedRoles;
+        this.activeRoleLabel = updatedLabel;
+        this.dutyRoleLocked = Boolean(data?.duty_role_locked);
+        this.needsDutyRoleSelection = false;
+
+        await this.authService.updateActiveDutyRoles({
+          active_duty_roles: updatedRoles,
+          active_role_label: updatedLabel,
+          duty_role_locked: this.dutyRoleLocked,
+          needs_duty_role_selection: false,
+        });
+
+        await this.showToast(`Mode tugas sesi ini: ${updatedLabel}`, 'success', 2200);
+        this.syncRouteToActiveMode();
+        this.loadStatus();
+      },
+      error: async (err: any) => {
+        this.isSavingDutyRole = false;
+        const msg = err?.error?.message || 'Gagal memperbarui mode tugas.';
+        await this.showAlert('Gagal', msg);
+      },
+    });
+  }
+
+  private syncRouteToActiveMode() {
+    const expectedBase = this.authService.getDefaultRouteForUser(this.currentUser);
+    const currentUrl = this.router.url || '';
+    if (expectedBase !== '/login' && !currentUrl.startsWith(expectedBase)) {
+      void this.router.navigate([`${expectedBase}/attendance`], { replaceUrl: true });
+    }
   }
 
   get userDisplayName(): string {
@@ -313,6 +384,7 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
   }
 
   ionViewWillEnter() {
+    this.justCheckedOutInThisView = false;
     this.currentUser = this.authService.getCurrentUserValue();
     this.userRole = this.currentUser?.role || '';
     this.loadStatus();
@@ -323,11 +395,11 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
   }
 
   get isDriver(): boolean {
-    return this.userRole === 'driver';
+    return this.authService.isActiveDriver(this.currentUser);
   }
 
   get isKoOrKasir(): boolean {
-    return this.authService.isKoRole(this.userRole);
+    return this.authService.isActiveKasir(this.currentUser) || this.authService.isActiveKo(this.currentUser);
   }
 
   get isCheckinLocked(): boolean {
@@ -390,6 +462,26 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
             this.checkoutEligibility = response.meta.checkout_eligibility ?? null;
           }
 
+          if ('has_multiple_roles' in response.meta) {
+            this.hasMultipleRoles = Boolean(response.meta.has_multiple_roles);
+            this.activeDutyRoles = response.meta.active_duty_roles || [];
+            this.activeRoleLabel = response.meta.active_role_label || '';
+            this.dutyRoleLocked = Boolean(response.meta.duty_role_locked);
+            this.needsDutyRoleSelection = Boolean(response.meta.needs_duty_role_selection);
+            this.availableDutyModes = response.meta.available_duty_modes || [];
+
+            void this.authService.updateActiveDutyRoles({
+              has_multiple_roles: this.hasMultipleRoles,
+              active_duty_roles: this.activeDutyRoles,
+              active_role_label: this.activeRoleLabel,
+              duty_role_locked: this.dutyRoleLocked,
+              needs_duty_role_selection: this.needsDutyRoleSelection,
+              available_duty_modes: this.availableDutyModes,
+            }).then(() => {
+              this.syncRouteToActiveMode();
+            });
+          }
+
           if (response.meta.duty_branch_id) {
             this.selectedBranchId = response.meta.duty_branch_id;
             if (response.meta.duty_branch_name) {
@@ -409,6 +501,16 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
 
         this.isLoading = false;
         if (event) event.target.complete();
+
+        if (
+          this.hasMultipleRoles &&
+          this.needsDutyRoleSelection &&
+          !this.attendanceToday &&
+          !this.justCheckedOutInThisView &&
+          this.availableDutyModes.length > 1
+        ) {
+          this.isDutyRoleModalOpen = true;
+        }
       },
       error: (err: any) => {
         this.isLoading = false;
@@ -537,7 +639,8 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
       req.action_slug === 'ko-followup-kasbon' ||
       req.action_slug === 'kasir-closing-pos'
     ) {
-      const isDriverKasir = this.authService.isDriverWithKasir(this.currentUser);
+      const isKasirOnlyActive = this.authService.isActiveKasirOnlyMode(this.currentUser) && !this.authService.canAccessKoManagement(this.currentUser);
+      const isDriverKasir = this.authService.isActiveDriverWithKasir(this.currentUser);
       const slug =
         req.action_slug ||
         (req.key === 'kasir_kasbon_followup_checkout'
@@ -545,11 +648,13 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
           : req.key === 'kasir_cash_handover_checkout'
             ? 'kasir-closing-pos'
             : 'ko-opname-stok');
-      const targetPath = isDriverKasir
-        ? `/tabs/driver/kasir-jobs/form/${slug}`
-        : `/tabs/ko/checksheets/form/${slug}`;
+      const targetPath = isKasirOnlyActive
+        ? `/tabs/kasir/checksheets/form/${slug}`
+        : isDriverKasir
+          ? `/tabs/driver/kasir-jobs/form/${slug}`
+          : `/tabs/ko/checksheets/form/${slug}`;
       const queryParams: Record<string, any> = {
-        mode: isDriverKasir ? 'kasir' : 'ko',
+        mode: (isKasirOnlyActive || isDriverKasir) ? 'kasir' : 'ko',
       };
       if (req.form_schedule_id) {
         queryParams['form_schedule_id'] = req.form_schedule_id;
@@ -575,6 +680,10 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
 
   async submitCheckIn() {
     if (this.isSubmitDisabled || this.isCheckinLocked || this.isSubmitting) return;
+    if (this.hasMultipleRoles && this.needsDutyRoleSelection) {
+      this.openDutyRoleModal();
+      return;
+    }
 
     this.isSubmitting = true;
     const isUnscheduled = this.isDayOff || (!this.isShiftMatch && this.isDriver);
@@ -591,7 +700,8 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
       this.locationData!.longitude,
       noteToSend,
       this.selectedBranchId,
-      this.selectedShiftId
+      this.isDriver ? this.selectedShiftId : null,
+      this.hasMultipleRoles ? this.activeDutyRoles : undefined
     ).subscribe({
       next: async (response) => {
         this.isSubmitting = false;
@@ -655,6 +765,7 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
     ).subscribe({
       next: async () => {
         this.isSubmitting = false;
+        this.justCheckedOutInThisView = true;
         await loading.dismiss();
         await this.showAlert('Berhasil', 'Absen Pulang Tercatat!');
         this.loadStatus();

@@ -80,13 +80,20 @@ export class AttendanceService {
     );
   }
 
+  updateDutyRoles(dutyRoles: string[]) {
+    return this.apiClient.post<ApiResponse<any>>('attendance/duty-roles', {
+      duty_roles: dutyRoles,
+    });
+  }
+
   checkIn(
     photoBase64: string,
     latitude: number,
     longitude: number,
     emergencyNote?: string,
     branchId?: number | null,
-    shiftId?: number | null
+    shiftId?: number | null,
+    dutyRoles?: string[]
   ) {
     const body: Record<string, any> = {
       photo: photoBase64,
@@ -101,6 +108,9 @@ export class AttendanceService {
     }
     if (shiftId) {
       body['shift_id'] = shiftId;
+    }
+    if (Array.isArray(dutyRoles) && dutyRoles.length > 0) {
+      body['duty_roles'] = dutyRoles;
     }
     return this.apiClient.post<ApiResponse<AttendanceData>>('attendance/check-in', body);
   }

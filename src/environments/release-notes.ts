@@ -19,35 +19,28 @@ export const LATEST_RELEASE_ANNOUNCEMENT: ReleaseAnnouncementConfig = {
   version: APP_VERSION,
   holdSeconds: 15,
   title: 'Info Pembaruan Terbaru',
-  subtitle: 'Mohon baca aturan terbaru Follow-Up Kasbon (> 3 Hari), QRIS Adin Crystal, & Gatekeeper Setor Uang sebelum melanjutkan.',
+  subtitle: 'Fitur baru: Pilihan Mode Tugas Harian (Single Role vs Double Role) untuk karyawan multi-role.',
   highlights: [
     {
       icon: 'sparkles-outline',
-      badge: 'QRIS + WA OTOMATIS',
-      title: 'Follow-Up Kasbon + Link QRIS Adin Crystal',
+      badge: 'PILIH MODE TUGAS',
+      title: 'Pilih Single Role atau Double Role Sebelum Check-In',
       description:
-        'Pesan tagihan WhatsApp pelanggan kini otomatis menyertakan tautan QRIS resmi Adin Crystal lengkap dengan nominal tagihan agar pelanggan bisa langsung membayar.',
-    },
-    {
-      icon: 'time-outline',
-      badge: 'TANPA BATAS JAM',
-      title: 'Fleksibel Sepanjang Shift & Sinkron Antar-Shift',
-      description:
-        'Follow-Up Kasbon bisa dikerjakan kapan saja selama jam shift kerja aktif (tanpa batas 12:00–14:00 WIB) dan statusnya otomatis tersinkronisasi lintas shift selama 3 hari.',
-    },
-    {
-      icon: 'shield-checkmark-outline',
-      badge: 'SECURE KASBON > 3 HARI',
-      title: 'Kasbon > 3 Hari Wajib Di-Follow Up Sebelum Pulang',
-      description:
-        'Jika masih ada pelanggan kasbon menunggak > 3 hari yang belum di-follow up dalam 3 hari terakhir, Absen Pulang kasir terkunci otomatis dan KPI bulanan akan terpotong.',
+        'Karyawan multi-role (misal Driver + Kasir) kini dapat memilih bertugas sebagai Driver Saja, Kasir Saja, atau Double Role setiap hari maupun setiap pergantian shift.',
     },
     {
       icon: 'lock-closed-outline',
-      badge: 'WAJIB SETOR UANG',
-      title: 'Closing POS (> Rp 0) Syarat Absen Pulang Kasir',
+      badge: 'KUNCI OTOMATIS',
+      title: 'Terkunci Setelah Check-In, Reset Saat Pulang',
       description:
-        'Setiap kasir (Kasir, KO+Kasir, Driver+Kasir) wajib mengisi Form Closing POS Mobile dengan nominal setor > Rp 0 sebelum absen pulang. Bila uang tunai nihil (Rp 0), ajukan Bypass ke KO/Owner.',
+        'Mode tugas dapat diubah bebas sebelum Check-In dan otomatis terkunci setelah Check-In. Setelah absen pulang, mode dapat dipilih kembali untuk shift atau hari berikutnya.',
+    },
+    {
+      icon: 'shield-checkmark-outline',
+      badge: 'SYARAT & KPI SESUAI MODE',
+      title: 'Menu, Syarat Pulang, & Gaji Mengikuti Mode Harian',
+      description:
+        'Menu aplikasi, syarat opname/armada, target KPI driver, serta perhitungan gaji otomatis menyesuaikan mode tugas yang Anda pilih hari itu.',
     },
   ],
 };

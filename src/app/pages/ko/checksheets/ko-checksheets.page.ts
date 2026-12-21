@@ -110,7 +110,20 @@ export class KoChecksheetsPage implements OnInit, OnDestroy {
   }
 
   get isKasirOnlyMode(): boolean {
-    return this.authService.isDriverWithKasir() || this.todayData?.is_kasir_job_only === true;
+    return (
+      this.authService.isActiveKasirOnlyMode() ||
+      this.authService.isDriverWithKasir() ||
+      this.todayData?.is_kasir_job_only === true
+    );
+  }
+
+  private get checksheetFormBasePath(): string {
+    if (this.authService.isActiveKasirOnlyMode() && !this.authService.canAccessKoManagement()) {
+      return '/tabs/kasir/checksheets/form';
+    }
+    return this.isKasirOnlyMode
+      ? '/tabs/driver/kasir-jobs/form'
+      : '/tabs/ko/checksheets/form';
   }
 
   onBranchFilterChanged() {
@@ -373,8 +386,7 @@ export class KoChecksheetsPage implements OnInit, OnDestroy {
 
   openKasbonFollowupShortcut() {
     const mode = this.isKasirOnlyMode ? 'kasir' : 'ko';
-    const basePath = this.isKasirOnlyMode ? '/tabs/driver/kasir-jobs/form' : '/tabs/ko/checksheets/form';
-    this.router.navigate([basePath, 'ko-followup-kasbon'], {
+    this.router.navigate([this.checksheetFormBasePath, 'ko-followup-kasbon'], {
       queryParams: { mode },
     });
   }
@@ -393,6 +405,10 @@ export class KoChecksheetsPage implements OnInit, OnDestroy {
   }
 
   goToAttendance() {
+    if (this.authService.isActiveKasirOnlyMode() && !this.authService.canAccessKoManagement()) {
+      this.navCtrl.navigateRoot('/tabs/kasir/attendance');
+      return;
+    }
     this.navCtrl.navigateRoot(this.isKasirOnlyMode ? '/tabs/driver/attendance' : '/tabs/ko/attendance');
   }
 
@@ -401,7 +417,7 @@ export class KoChecksheetsPage implements OnInit, OnDestroy {
     this.isNavigating = true;
 
     const mode = this.isKasirOnlyMode ? 'kasir' : 'ko';
-    const basePath = this.isKasirOnlyMode ? '/tabs/driver/kasir-jobs/form' : '/tabs/ko/checksheets/form';
+    const basePath = this.checksheetFormBasePath;
     const queryParams: any = { mode };
     const schedId = slot.form_schedule_id || slot.id;
     if (schedId) queryParams.form_schedule_id = schedId;
