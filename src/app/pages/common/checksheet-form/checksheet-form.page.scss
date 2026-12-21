@@ -457,6 +457,41 @@ ion-content {
   }
 }
 
+.kasbon-urgent-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: #fef2f2;
+  border: 1.5px solid #ef4444;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+  color: #991b1b;
+
+  ion-icon {
+    font-size: 24px;
+    color: #dc2626;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .urgent-banner-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    strong {
+      font-size: 0.88rem;
+      color: #b91c1c;
+    }
+
+    span {
+      font-size: 0.78rem;
+      line-height: 1.35;
+    }
+  }
+}
+
 .kasbon-cust-card {
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -464,6 +499,23 @@ ion-content {
   padding: 12px;
   margin-bottom: 10px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+
+  &.urgent-card {
+    border: 1.5px solid #ef4444;
+    background: #fffafa;
+  }
+}
+
+.urgent-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
 }
 
 .cust-card-main {

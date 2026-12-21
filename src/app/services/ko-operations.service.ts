@@ -56,6 +56,13 @@ export class KoOperationsService {
     );
   }
 
+  logKasbonFollowup(payload: Record<string, any>): Observable<ApiResponse<any>> {
+    return this.apiClient.post<ApiResponse<any>>(
+      'ko/checksheets/kasbon/log-followup',
+      payload
+    );
+  }
+
   getChecksheetHistory(params?: {
     date?: string;
     start_date?: string;

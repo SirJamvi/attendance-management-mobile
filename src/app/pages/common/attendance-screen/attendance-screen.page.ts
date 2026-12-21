@@ -531,12 +531,23 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
     if (
       req.key === 'kasir_opname_checkin' ||
       req.key === 'kasir_opname_checkout' ||
-      req.action_slug === 'ko-opname-stok'
+      req.key === 'kasir_kasbon_followup_checkout' ||
+      req.key === 'kasir_cash_handover_checkout' ||
+      req.action_slug === 'ko-opname-stok' ||
+      req.action_slug === 'ko-followup-kasbon' ||
+      req.action_slug === 'kasir-closing-pos'
     ) {
       const isDriverKasir = this.authService.isDriverWithKasir(this.currentUser);
+      const slug =
+        req.action_slug ||
+        (req.key === 'kasir_kasbon_followup_checkout'
+          ? 'ko-followup-kasbon'
+          : req.key === 'kasir_cash_handover_checkout'
+            ? 'kasir-closing-pos'
+            : 'ko-opname-stok');
       const targetPath = isDriverKasir
-        ? '/tabs/driver/kasir-jobs/form/ko-opname-stok'
-        : '/tabs/ko/checksheets/form/ko-opname-stok';
+        ? `/tabs/driver/kasir-jobs/form/${slug}`
+        : `/tabs/ko/checksheets/form/${slug}`;
       const queryParams: Record<string, any> = {
         mode: isDriverKasir ? 'kasir' : 'ko',
       };
@@ -656,7 +667,9 @@ export class AttendanceScreenPage implements OnInit, OnDestroy {
         if (
           err.status === 422 &&
           (err.error?.data?.code === 'DRIVER_CHECKOUT_BLOCKED' ||
-            err.error?.data?.code === 'KASIR_CHECKOUT_OPNAME_BLOCKED')
+            err.error?.data?.code === 'KASIR_CHECKOUT_OPNAME_BLOCKED' ||
+            err.error?.data?.code === 'KASIR_CHECKOUT_KASBON_BLOCKED' ||
+            err.error?.data?.code === 'KASIR_CHECKOUT_HANDOVER_BLOCKED')
         ) {
           this.blockedModalTitle = 'Absen pulang terkunci';
           this.blockedModalMessage =

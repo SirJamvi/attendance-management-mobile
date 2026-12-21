@@ -363,10 +363,20 @@ export class KoChecksheetsPage implements OnInit, OnDestroy {
     if (slot.requires_vehicle) return false;
     if (slot.is_exempt || slot.status === 'exempt') return false;
     if (slot.source === 'pos_web_sync' || slot.pos_synced) return false;
-    if (slot.status === 'done') return false;
     // Slot otomatis dari presensi diselesaikan otomatis saat check-in, bukan form manual
     if (this.isAutoAttendanceSlot(slot)) return false;
+    // ko-followup-kasbon fleksibel sepanjang shift dan boleh dibuka ulang meski sudah done
+    if (slot.slug === 'ko-followup-kasbon' || slot.allow_reopen) return true;
+    if (slot.status === 'done') return false;
     return slot.status === 'open' || slot.status === 'late' || slot.status === 'missed' || slot.status === 'upcoming';
+  }
+
+  openKasbonFollowupShortcut() {
+    const mode = this.isKasirOnlyMode ? 'kasir' : 'ko';
+    const basePath = this.isKasirOnlyMode ? '/tabs/driver/kasir-jobs/form' : '/tabs/ko/checksheets/form';
+    this.router.navigate([basePath, 'ko-followup-kasbon'], {
+      queryParams: { mode },
+    });
   }
 
   private isNavigating = false;

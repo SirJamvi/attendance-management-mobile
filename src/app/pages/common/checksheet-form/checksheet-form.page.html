@@ -193,10 +193,22 @@
           </div>
         </div>
 
+        <!-- Alert Kasbon > 3 Hari Belum Di-Follow Up -->
+        <div *ngIf="(kasbonOverview.overdue_3d_unfollowed_count || 0) > 0" class="kasbon-urgent-banner">
+          <ion-icon name="alert-circle-outline"></ion-icon>
+          <div class="urgent-banner-text">
+            <strong>{{ kasbonOverview.overdue_3d_unfollowed_count }} Pelanggan Kasbon &gt; 3 Hari Belum Di-Follow Up!</strong>
+            <span>
+              Total Rp {{ (kasbonOverview.overdue_3d_unfollowed_amount || 0) | number:'1.0-0' }}.
+              Wajib klik <strong>Chat WA Tagihan</strong> agar Absen Pulang terbuka &amp; KPI tidak terpotong.
+            </span>
+          </div>
+        </div>
+
         <!-- Daftar Pelanggan Kasbon -->
         <div class="kasbon-list-header">
           <span>Daftar Pelanggan Kasbon ({{ kasbonOverview.customers.length }})</span>
-          <small class="text-muted">Klik "Chat WA" untuk follow up</small>
+          <small class="text-muted">Klik "Chat WA" untuk follow up (+QRIS)</small>
         </div>
 
         <!-- Empty State -->
@@ -207,13 +219,22 @@
         </div>
 
         <!-- Customer Cards -->
-        <div *ngFor="let c of kasbonOverview.customers; trackBy: trackByCustomerGroup" class="kasbon-cust-card">
+        <div *ngFor="let c of kasbonOverview.customers; trackBy: trackByCustomerGroup"
+          class="kasbon-cust-card"
+          [class.urgent-card]="c.needs_urgent_followup">
           <div class="cust-card-main">
             <div class="cust-info">
               <div class="cust-name-row">
                 <span class="cust-name">{{ c.name }}</span>
-                <span *ngIf="c.followed_up" class="followed-pill">
-                  <ion-icon name="checkmark-circle-outline"></ion-icon> Sudah Dihubungi
+                <span *ngIf="c.needs_urgent_followup" class="urgent-pill">
+                  <ion-icon name="alert-circle-outline"></ion-icon> WAJIB FOLLOW UP (&gt; 3 HARI)
+                </span>
+                <span *ngIf="c.followed_up_within_3_days || c.followed_up" class="followed-pill">
+                  <ion-icon name="checkmark-circle-outline"></ion-icon>
+                  Sudah Di-follow Up
+                  <ng-container *ngIf="c.last_followed_up_by_name">
+                    ({{ c.last_followed_up_by_name }}{{ c.last_followed_up_at ? ', ' + c.last_followed_up_at : '' }})
+                  </ng-container>
                 </span>
               </div>
               <div class="cust-sub-row">
@@ -231,7 +252,7 @@
               </div>
               <div class="cust-badges-row">
                 <span class="badge-struk">{{ c.struk_count }} Struk</span>
-                <span class="badge-age" [class.danger]="c.days_overdue >= 7">
+                <span class="badge-age" [class.danger]="c.days_overdue > 3">
                   {{ c.oldest_order_date }} ({{ c.days_overdue }} hari lalu)
                 </span>
               </div>

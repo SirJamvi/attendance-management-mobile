@@ -120,6 +120,41 @@
       </ion-card-content>
     </ion-card>
 
+    <!-- KEPATUHAN FOLLOW-UP KASBON (> 3 HARI) -->
+    <ion-card class="comp-card">
+      <ion-card-header>
+        <div class="comp-header">
+          <div>
+            <ion-card-subtitle [color]="(summary.kasbon_penalty_amount || 0) > 0 ? 'danger' : 'success'">
+              SYSTEM SECURE KASBON (&gt; 3 HARI)
+            </ion-card-subtitle>
+            <ion-card-title>Kepatuhan Follow-Up Kasbon</ion-card-title>
+          </div>
+          <ion-badge [color]="(summary.kasbon_penalty_amount || 0) > 0 ? 'danger' : 'success'">
+            {{ (summary.kasbon_penalty_amount || 0) > 0
+              ? ('Potongan -' + (summary.kasbon_penalty_amount | currency:'IDR':'Rp ':'1.0-0'))
+              : 'Aman (0 Terbengkalai)' }}
+          </ion-badge>
+        </div>
+      </ion-card-header>
+      <ion-card-content>
+        <div class="stat-grid">
+          <div class="stat-item">
+            <span class="stat-label">Kasbon &gt; 3 Hari Belum Di-Follow Up</span>
+            <strong [style.color]="(summary.kasbon_neglected_count || 0) > 0 ? '#dc2626' : '#16a34a'">
+              {{ summary.kasbon_neglected_count || 0 }} pelanggan
+            </strong>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Potongan KPI ({{ (summary.kasbon_penalty_per_customer || 5000) | currency:'IDR':'Rp ':'1.0-0' }}/plg)</span>
+            <strong [style.color]="(summary.kasbon_penalty_amount || 0) > 0 ? '#dc2626' : '#16a34a'">
+              -{{ (summary.kasbon_penalty_amount || 0) | currency:'IDR':'Rp ':'1.0-0' }}
+            </strong>
+          </div>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
   </div>
 
   <div style="height: 84px;"></div>

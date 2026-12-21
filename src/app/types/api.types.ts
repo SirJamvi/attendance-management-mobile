@@ -51,12 +51,14 @@ export interface ApiResponse<T, M = any> {
 // ==========================================
 
 export interface CheckoutRequirement {
-  key: 'vehicle_fuel_inspection' | 'daily_delivery_report' | 'kasir_opname_checkin' | 'kasir_opname_checkout' | string;
+  key: 'vehicle_fuel_inspection' | 'daily_delivery_report' | 'kasir_opname_checkin' | 'kasir_opname_checkout' | 'kasir_kasbon_followup_checkout' | 'kasir_cash_handover_checkout' | string;
   title: string;
   completed: boolean;
   status: string;
   action_slug?: string | null;
   form_schedule_id?: number | null;
+  unfollowed_count?: number;
+  handover_amount?: number;
   message?: string | null;
 }
 
@@ -188,6 +190,7 @@ export interface ChecksheetSlot {
   is_checkout_gatekeeper?: boolean;
   is_exempt?: boolean;
   exempt_reason?: string | null;
+  allow_reopen?: boolean;
   pos_synced?: boolean;
   synced_operator?: string | null;
   pos_sync_info?: any;
@@ -232,6 +235,11 @@ export interface ChecksheetTodayData {
   progress_percent: number;
   is_kasir_job_only?: boolean;
   kasir_transaction_tracker?: KasirTransactionTracker | null;
+  kasbon_alert?: {
+    overdue_3d_unfollowed_count: number;
+    overdue_3d_unfollowed_amount: number;
+    overdue_3d_total_customers: number;
+  } | null;
   phases: {
     pagi: ChecksheetSlot[];
     siang: ChecksheetSlot[];
@@ -358,6 +366,13 @@ export interface KasbonCustomerItem {
   total_amount: number;
   receipts: KasbonReceiptItem[];
   followed_up?: boolean;
+  last_followed_up_at?: string | null;
+  last_followed_up_by_name?: string | null;
+  days_since_last_followup?: number | null;
+  followed_up_within_3_days?: boolean;
+  followed_up_today?: boolean;
+  is_overdue_critical?: boolean;
+  needs_urgent_followup?: boolean;
 }
 
 export interface KasbonOverview {
@@ -365,6 +380,14 @@ export interface KasbonOverview {
   total_struk: number;
   total_amount: number;
   customers: KasbonCustomerItem[];
+  overdue_threshold_days?: number;
+  followup_sync_window_days?: number;
+  overdue_3d_total_customers?: number;
+  overdue_3d_unfollowed_count?: number;
+  overdue_3d_unfollowed_amount?: number;
+  followed_up_recently_count?: number;
+  qris_url?: string;
+  qris_image_url?: string;
 }
 
 export interface ChecksheetFormMeta {
@@ -500,6 +523,11 @@ export interface KoKpiSummary {
   closing_count: number;
   component_b_bonus: number;
   max_component_b?: number;
+  gross_kpi_bonus?: number;
+  kasbon_neglected_count?: number;
+  kasbon_neglected_amount?: number;
+  kasbon_penalty_per_customer?: number;
+  kasbon_penalty_amount?: number;
 }
 
 // ==========================================

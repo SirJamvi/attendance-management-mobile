@@ -261,7 +261,7 @@ export class ChecksheetFormPage implements OnInit {
         id: 0,
         slug: 'ko-followup-kasbon',
         title: 'Follow-Up Kasbon Pelanggan',
-        description: 'Rekap dan tindak lanjut tagihan kasbon pelanggan yang belum lunas pada jam siang.',
+        description: 'Rekap dan tindak lanjut tagihan kasbon pelanggan yang belum lunas (fleksibel sepanjang jam kerja shift kasir).',
         requires_vehicle: false,
         fields: [
           {
@@ -673,8 +673,9 @@ export class ChecksheetFormPage implements OnInit {
       this.showToast('Tidak ada data kasbon aktif untuk di-follow up.', 'warning');
       return;
     }
+    const firstUrgent = this.kasbonOverview.customers.findIndex((c) => c.needs_urgent_followup);
     const firstUnfollowed = this.kasbonOverview.customers.findIndex((c) => !c.followed_up);
-    this.currentQueueIndex = firstUnfollowed >= 0 ? firstUnfollowed : 0;
+    this.currentQueueIndex = firstUrgent >= 0 ? firstUrgent : (firstUnfollowed >= 0 ? firstUnfollowed : 0);
     this.isQueueModalOpen = true;
   }
 
@@ -726,26 +727,25 @@ export class ChecksheetFormPage implements OnInit {
 
     msg += `----------------------------------------\n`;
     msg += `💰 *TOTAL TAGIHAN: Rp ${new Intl.NumberFormat('id-ID').format(customer.total_amount)}*\n\n`;
-    msg += `Mohon kesediaannya untuk segera melakukan konfirmasi atau pelunasan melalui kasir depot terdekat / transfer ke rekening operasional kami.\n\n`;
+
+    const baseQrisUrl = this.kasbonOverview?.qris_url || 'https://attendance.eskristalkarawang.com/qris/adin-crystal';
+    const qrisLink = `${baseQrisUrl}?nominal=${Math.round(customer.total_amount || 0)}`;
+    msg += `💳 *Pembayaran Mudah via QRIS Adin Crystal:*\n`;
+    msg += `Silakan scan / simpan QRIS resmi kami melalui tautan berikut:\n`;
+    msg += `${qrisLink}\n\n`;
+
+    msg += `Mohon kesediaannya untuk segera melakukan konfirmasi atau pelunasan melalui kasir depot terdekat / QRIS di atas.\n\n`;
     msg += `_Apabila pembayaran telah diselesaikan, mohon abaikan pesan ini atau kirimkan bukti transfer kepada kami. Terima kasih banyak atas kerja sama dan kepercayaannya!_ 🙏✨`;
 
     return msg;
   }
 
   shareCustomerKasbonWA(customer: KasbonCustomerItem) {
-    customer.followed_up = true;
-    if (this.kasbonOverview) {
-      const allFollowed = this.kasbonOverview.customers.every((c) => c.followed_up);
-      this.answers['followup_status'] = allFollowed
-        ? 'Sudah Dihubungi Semua'
-        : 'Sebagian Dihubungi';
-    }
-
     let phone = customer.phone || '';
     if (!phone) {
       const input = prompt(`Masukkan nomor WhatsApp untuk ${customer.name} (contoh: 08123456789):`, '');
-      if (!input) return;
-      phone = input;
+      if (!input || !input.trim()) return;
+      phone = input.trim();
       customer.phone = phone;
     }
 
@@ -755,6 +755,43 @@ export class ChecksheetFormPage implements OnInit {
     } else if (phone.startsWith('8')) {
       phone = '62' + phone;
     }
+    if (!phone) return;
+
+    customer.followed_up = true;
+    customer.followed_up_within_3_days = true;
+    customer.followed_up_today = true;
+    customer.needs_urgent_followup = false;
+
+    if (this.kasbonOverview) {
+      const allFollowed = this.kasbonOverview.customers.every((c) => c.followed_up);
+      this.answers['followup_status'] = allFollowed
+        ? 'Sudah Dihubungi Semua'
+        : 'Sebagian Dihubungi';
+    }
+
+    // Catat log permanen ke server (lintas shift + refresh status gatekeeper pulang)
+    this.koService.logKasbonFollowup({
+      customer_group_key: customer.group_key,
+      customer_id: customer.customer_id ?? null,
+      customer_name: customer.name,
+      customer_phone: customer.phone ?? phone,
+      total_amount: customer.total_amount,
+      struk_count: customer.struk_count,
+      oldest_order_date: customer.oldest_order_date,
+      days_overdue: customer.days_overdue,
+    }).subscribe({
+      next: (res: any) => {
+        if (res?.data?.kasbon_data) {
+          this.kasbonOverview = res.data.kasbon_data;
+        }
+        if (res?.data?.checkout_eligibility) {
+          this.attendanceService.updateCheckoutEligibility(res.data.checkout_eligibility);
+        }
+      },
+      error: () => {
+        // Non-fatal: WA tetap terbuka
+      },
+    });
 
     const msg = this.generatePoliteKasbonMessage(customer);
     // Gunakan universal deep link wa.me agar di Android fisik langsung direct buka WhatsApp app
@@ -1011,9 +1048,9 @@ export class ChecksheetFormPage implements OnInit {
 
         const data = res?.data || {};
 
-        // Update Driver Checkout Eligibility immediately!
+        // Update Checkout Eligibility immediately for all roles (Driver, Kasir, KO+Kasir, Driver+Kasir)
         const eligibility = data.checkout_eligibility || res?.meta?.checkout_eligibility;
-        if (this.isDriverMode && eligibility) {
+        if (eligibility) {
           this.attendanceService.updateCheckoutEligibility(eligibility);
         }
 
