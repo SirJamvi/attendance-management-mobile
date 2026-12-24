@@ -492,6 +492,51 @@ ion-content {
   }
 }
 
+.kasbon-clear-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: #f0fdf4;
+  border: 1.5px solid #22c55e;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+  color: #166534;
+
+  ion-icon {
+    font-size: 24px;
+    color: #16a34a;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .clear-banner-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    strong {
+      font-size: 0.88rem;
+      color: #15803d;
+    }
+
+    span {
+      font-size: 0.78rem;
+      line-height: 1.35;
+    }
+  }
+}
+
+.btn-refresh-kasbon {
+  --border-radius: 8px;
+  --border-color: #cbd5e1;
+  --color: #334155;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: none;
+  margin: 0;
+}
+
 .kasbon-cust-card {
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -503,6 +548,11 @@ ion-content {
   &.urgent-card {
     border: 1.5px solid #ef4444;
     background: #fffafa;
+  }
+
+  &.followed-card {
+    border: 1.5px solid #22c55e;
+    background: #f0fdf4;
   }
 }
 

@@ -19,28 +19,28 @@ export const LATEST_RELEASE_ANNOUNCEMENT: ReleaseAnnouncementConfig = {
   version: APP_VERSION,
   holdSeconds: 15,
   title: 'Info Pembaruan Terbaru',
-  subtitle: 'Fitur baru: Pilihan Mode Tugas Harian (Single Role vs Double Role) untuk karyawan multi-role.',
+  subtitle: 'Perbaikan sinkronisasi data kasbon POS & pencatatan status hijau Follow-Up Kasbon.',
   highlights: [
     {
-      icon: 'sparkles-outline',
-      badge: 'PILIH MODE TUGAS',
-      title: 'Pilih Single Role atau Double Role Sebelum Check-In',
-      description:
-        'Karyawan multi-role (misal Driver + Kasir) kini dapat memilih bertugas sebagai Driver Saja, Kasir Saja, atau Double Role setiap hari maupun setiap pergantian shift.',
-    },
-    {
-      icon: 'lock-closed-outline',
-      badge: 'KUNCI OTOMATIS',
-      title: 'Terkunci Setelah Check-In, Reset Saat Pulang',
-      description:
-        'Mode tugas dapat diubah bebas sebelum Check-In dan otomatis terkunci setelah Check-In. Setelah absen pulang, mode dapat dipilih kembali untuk shift atau hari berikutnya.',
-    },
-    {
       icon: 'shield-checkmark-outline',
-      badge: 'SYARAT & KPI SESUAI MODE',
-      title: 'Menu, Syarat Pulang, & Gaji Mengikuti Mode Harian',
+      badge: 'SINKRON POS',
+      title: 'Data Kasbon 100% Sesuai Web POS',
       description:
-        'Menu aplikasi, syarat opname/armada, target KPI driver, serta perhitungan gaji otomatis menyesuaikan mode tugas yang Anda pilih hari itu.',
+        'Transaksi yang dibatalkan atau di-void di POS otomatis dikecualikan dan sisa tagihan kini menghitung potongan deposit secara akurat.',
+    },
+    {
+      icon: 'checkmark-circle-outline',
+      badge: 'FOLLOW-UP HIJAU',
+      title: 'Status Follow-Up Tersimpan Sebelum Buka WA',
+      description:
+        'Klik Chat WA Tagihan kini menyimpan log permanen ke server sebelum membuka WhatsApp sehingga kartu langsung berubah hijau dan sinkron lintas shift.',
+    },
+    {
+      icon: 'time-outline',
+      badge: 'REAL-TIME',
+      title: 'Tombol Refresh POS Langsung di Form Kasbon',
+      description:
+        'Kasir dapat menekan tombol Refresh POS untuk memuat ulang status pelunasan terbaru tanpa perlu keluar halaman.',
     },
   ],
 };

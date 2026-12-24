@@ -205,10 +205,26 @@
           </div>
         </div>
 
+        <!-- Banner Aman Semua Kasbon > 3 Hari Sudah Di-Follow Up -->
+        <div *ngIf="kasbonOverview.total_customers > 0 && (kasbonOverview.overdue_3d_unfollowed_count || 0) === 0" class="kasbon-clear-banner">
+          <ion-icon name="checkmark-circle-outline"></ion-icon>
+          <div class="clear-banner-text">
+            <strong>Semua Kasbon &gt; 3 Hari Sudah Di-Follow Up!</strong>
+            <span>Syarat follow-up kasbon untuk absen pulang sudah aman. Jangan lupa tekan tombol <strong>Kirim Checksheet</strong> di bawah.</span>
+          </div>
+        </div>
+
         <!-- Daftar Pelanggan Kasbon -->
         <div class="kasbon-list-header">
-          <span>Daftar Pelanggan Kasbon ({{ kasbonOverview.customers.length }})</span>
-          <small class="text-muted">Klik "Chat WA" untuk follow up (+QRIS)</small>
+          <div>
+            <span>Daftar Pelanggan Kasbon ({{ kasbonOverview.customers.length }})</span>
+            <small class="text-muted" style="display: block;">Klik "Chat WA" untuk follow up (+QRIS)</small>
+          </div>
+          <ion-button fill="outline" size="small" class="btn-refresh-kasbon" (click)="refreshKasbonData()" [disabled]="isRefreshingKasbon">
+            <ion-spinner *ngIf="isRefreshingKasbon" name="dots" slot="start"></ion-spinner>
+            <ion-icon *ngIf="!isRefreshingKasbon" name="refresh-outline" slot="start"></ion-icon>
+            Refresh POS
+          </ion-button>
         </div>
 
         <!-- Empty State -->
@@ -221,7 +237,8 @@
         <!-- Customer Cards -->
         <div *ngFor="let c of kasbonOverview.customers; trackBy: trackByCustomerGroup"
           class="kasbon-cust-card"
-          [class.urgent-card]="c.needs_urgent_followup">
+          [class.urgent-card]="c.needs_urgent_followup"
+          [class.followed-card]="!c.needs_urgent_followup && (c.followed_up_within_3_days || c.followed_up)">
           <div class="cust-card-main">
             <div class="cust-info">
               <div class="cust-name-row">
@@ -253,7 +270,7 @@
               <div class="cust-badges-row">
                 <span class="badge-struk">{{ c.struk_count }} Struk</span>
                 <span class="badge-age" [class.danger]="c.days_overdue > 3">
-                  {{ c.oldest_order_date }} ({{ c.days_overdue }} hari lalu)
+                  {{ c.oldest_order_date }} ({{ (c.days_overdue || 0) >= 1 ? ((c.days_overdue | number:'1.0-0') + ' hari lalu') : 'Hari ini' }})
                 </span>
               </div>
             </div>
@@ -269,9 +286,10 @@
               <ion-icon [name]="expandedCustomerKey === c.group_key ? 'chevron-up-outline' : 'chevron-down-outline'" slot="start"></ion-icon>
               {{ expandedCustomerKey === c.group_key ? 'Tutup Struk' : 'Rincian Struk (' + c.struk_count + ')' }}
             </ion-button>
-            <ion-button fill="solid" size="small" class="btn-wa-cust" (click)="shareCustomerKasbonWA(c)">
-              <ion-icon name="logo-whatsapp" slot="start"></ion-icon>
-              Chat WA Tagihan
+            <ion-button fill="solid" size="small" class="btn-wa-cust" [disabled]="loggingGroupKey === c.group_key" (click)="shareCustomerKasbonWA(c)">
+              <ion-spinner *ngIf="loggingGroupKey === c.group_key" name="dots" slot="start"></ion-spinner>
+              <ion-icon *ngIf="loggingGroupKey !== c.group_key" name="logo-whatsapp" slot="start"></ion-icon>
+              {{ loggingGroupKey === c.group_key ? 'Menyimpan...' : ((c.followed_up_within_3_days || c.followed_up) ? 'Follow-Up Ulang (WA)' : 'Chat WA Tagihan') }}
             </ion-button>
           </div>
 

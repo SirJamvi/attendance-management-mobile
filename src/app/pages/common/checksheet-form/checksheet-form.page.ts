@@ -2,6 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { firstValueFrom, take, timeout } from 'rxjs';
 import {
   IonContent, IonHeader, IonTitle, IonToolbar, IonButtons, IonBackButton,
   IonCard, IonCardHeader, IonCardTitle, IonCardSubtitle, IonCardContent,
@@ -100,6 +101,8 @@ export class ChecksheetFormPage implements OnInit {
   // Kasbon Follow-up Real-Time Data (ko-followup-kasbon)
   kasbonOverview: KasbonOverview | null = null;
   expandedCustomerKey: string | null = null;
+  loggingGroupKey: string | null = null;
+  isRefreshingKasbon = false;
 
   // Sequential Queue Follow-Up Wizard
   isQueueModalOpen = false;
@@ -123,7 +126,15 @@ export class ChecksheetFormPage implements OnInit {
   ionViewWillEnter() {
     if (!this.isInitialized) {
       this.initPage();
+    } else if (this.isKasbonFollowupForm) {
+      this.loadForm();
     }
+  }
+
+  refreshKasbonData() {
+    if (this.isRefreshingKasbon) return;
+    this.isRefreshingKasbon = true;
+    this.loadForm();
   }
 
   private initPage() {
@@ -545,6 +556,15 @@ export class ChecksheetFormPage implements OnInit {
               }
             }
           }
+          if (kb && kb.total_customers > 0 && !this.answers['followup_status']) {
+            const allFollowed = kb.customers.every((c) => c.followed_up_within_3_days || c.followed_up);
+            const someFollowed = kb.customers.some((c) => c.followed_up_within_3_days || c.followed_up);
+            if (allFollowed) {
+              this.answers['followup_status'] = 'Sudah Dihubungi Semua';
+            } else if (someFollowed) {
+              this.answers['followup_status'] = 'Sebagian Dihubungi';
+            }
+          }
         }
 
         if (!this.formScheduleId && meta.active_schedule_id) {
@@ -555,9 +575,11 @@ export class ChecksheetFormPage implements OnInit {
         }
 
         this.isLoading = false;
+        this.isRefreshingKasbon = false;
       },
       error: (err) => {
         this.isLoading = false;
+        this.isRefreshingKasbon = false;
         if (!this.formSchema) {
           this.errorMsg = err.error?.message || 'Gagal memuat formulir checksheet.';
         }
@@ -683,18 +705,29 @@ export class ChecksheetFormPage implements OnInit {
     this.isQueueModalOpen = false;
   }
 
-  sendAndNextQueueCustomer() {
+  async sendAndNextQueueCustomer() {
     const cust = this.currentQueueCustomer;
     if (!cust) return;
 
-    this.shareCustomerKasbonWA(cust);
+    const currentKey = cust.group_key;
+    const proceeded = await this.shareCustomerKasbonWA(cust);
+    if (!proceeded) return;
 
-    if (this.currentQueueIndex + 1 < (this.kasbonOverview?.customers.length || 0)) {
-      this.currentQueueIndex++;
+    const customers = this.kasbonOverview?.customers || [];
+    const nextUrgentIdx = customers.findIndex(
+      (c) => c.needs_urgent_followup && c.group_key !== currentKey
+    );
+    const nextUnfollowedIdx = customers.findIndex(
+      (c) => !(c.followed_up_within_3_days || c.followed_up) && c.group_key !== currentKey
+    );
+    const nextIdx = nextUrgentIdx >= 0 ? nextUrgentIdx : nextUnfollowedIdx;
+
+    if (nextIdx >= 0) {
+      this.currentQueueIndex = nextIdx;
     } else {
       this.isQueueModalOpen = false;
       this.answers['followup_status'] = 'Sudah Dihubungi Semua';
-      this.showToast('Semua pelanggan telah selesai di-follow up via WhatsApp!', 'success');
+      await this.showToast('Semua pelanggan telah selesai di-follow up via WhatsApp!', 'success');
     }
   }
 
@@ -740,12 +773,68 @@ export class ChecksheetFormPage implements OnInit {
     return msg;
   }
 
-  shareCustomerKasbonWA(customer: KasbonCustomerItem) {
+  private async promptPhoneNumber(customerName: string): Promise<string | null> {
+    return new Promise((resolve) => {
+      let resolved = false;
+      const done = (val: string | null) => {
+        if (!resolved) {
+          resolved = true;
+          resolve(val);
+        }
+      };
+
+      void this.alertCtrl
+        .create({
+          header: 'Nomor WhatsApp Pelanggan',
+          message: `Masukkan nomor WhatsApp untuk ${customerName}:`,
+          inputs: [
+            {
+              name: 'phone',
+              type: 'tel',
+              placeholder: 'Contoh: 08123456789',
+            },
+          ],
+          buttons: [
+            {
+              text: 'Batal',
+              role: 'cancel',
+              handler: () => done(null),
+            },
+            {
+              text: 'Lanjut WA',
+              handler: (data: { phone?: string }) => {
+                const raw = (data?.phone || '').trim();
+                done(raw || null);
+              },
+            },
+          ],
+        })
+        .then((alertEl) => {
+          alertEl.onDidDismiss().then(() => done(null));
+          void alertEl.present();
+        });
+    });
+  }
+
+  private extractUnknownErrorMessage(err: unknown): string {
+    if (err && typeof err === 'object') {
+      const errObj = err as { error?: { message?: string }; message?: string };
+      if (errObj.error?.message) return errObj.error.message;
+      if (errObj.message) return errObj.message;
+    }
+    return 'Koneksi bermasalah';
+  }
+
+  async shareCustomerKasbonWA(customer: KasbonCustomerItem): Promise<boolean> {
+    if (this.loggingGroupKey !== null) {
+      return false;
+    }
+
     let phone = customer.phone || '';
     if (!phone) {
-      const input = prompt(`Masukkan nomor WhatsApp untuk ${customer.name} (contoh: 08123456789):`, '');
-      if (!input || !input.trim()) return;
-      phone = input.trim();
+      const inputPhone = await this.promptPhoneNumber(customer.name);
+      if (!inputPhone) return false;
+      phone = inputPhone;
       customer.phone = phone;
     }
 
@@ -755,43 +844,61 @@ export class ChecksheetFormPage implements OnInit {
     } else if (phone.startsWith('8')) {
       phone = '62' + phone;
     }
-    if (!phone) return;
+    if (!phone) return false;
 
-    customer.followed_up = true;
-    customer.followed_up_within_3_days = true;
-    customer.followed_up_today = true;
-    customer.needs_urgent_followup = false;
+    this.loggingGroupKey = customer.group_key;
 
-    if (this.kasbonOverview) {
-      const allFollowed = this.kasbonOverview.customers.every((c) => c.followed_up);
-      this.answers['followup_status'] = allFollowed
-        ? 'Sudah Dihubungi Semua'
-        : 'Sebagian Dihubungi';
-    }
-
-    // Catat log permanen ke server (lintas shift + refresh status gatekeeper pulang)
-    this.koService.logKasbonFollowup({
+    const payload = {
       customer_group_key: customer.group_key,
       customer_id: customer.customer_id ?? null,
       customer_name: customer.name,
       customer_phone: customer.phone ?? phone,
-      total_amount: customer.total_amount,
-      struk_count: customer.struk_count,
+      total_amount: Math.max(0, Number(customer.total_amount) || 0),
+      struk_count: Math.max(0, Math.floor(Number(customer.struk_count) || 0)),
       oldest_order_date: customer.oldest_order_date,
-      days_overdue: customer.days_overdue,
-    }).subscribe({
-      next: (res: any) => {
-        if (res?.data?.kasbon_data) {
-          this.kasbonOverview = res.data.kasbon_data;
-        }
-        if (res?.data?.checkout_eligibility) {
-          this.attendanceService.updateCheckoutEligibility(res.data.checkout_eligibility);
-        }
-      },
-      error: () => {
-        // Non-fatal: WA tetap terbuka
-      },
-    });
+      days_overdue: Math.max(0, Math.floor(Number(customer.days_overdue) || 0)),
+    };
+
+    try {
+      const res = await firstValueFrom(
+        this.koService.logKasbonFollowup(payload).pipe(timeout(6000), take(1))
+      );
+
+      if (res?.data?.kasbon_data) {
+        this.kasbonOverview = res.data.kasbon_data as KasbonOverview;
+      } else {
+        customer.followed_up = true;
+        customer.followed_up_within_3_days = true;
+        customer.followed_up_today = true;
+        customer.needs_urgent_followup = false;
+      }
+
+      if (res?.data?.checkout_eligibility) {
+        this.attendanceService.updateCheckoutEligibility(res.data.checkout_eligibility);
+      }
+
+      if (this.kasbonOverview) {
+        const allFollowed = this.kasbonOverview.customers.every(
+          (c) => c.followed_up_within_3_days || c.followed_up
+        );
+        this.answers['followup_status'] = allFollowed
+          ? 'Sudah Dihubungi Semua'
+          : 'Sebagian Dihubungi';
+      }
+
+      await this.showToast(
+        `Follow-up ${customer.name} tercatat! Membuka WhatsApp...`,
+        'success'
+      );
+    } catch (err: unknown) {
+      const reason = this.extractUnknownErrorMessage(err);
+      await this.showToast(
+        `Gagal menyimpan log follow-up ke server (${reason}). Periksa sinyal & klik ulang setelah chat WA.`,
+        'warning'
+      );
+    } finally {
+      this.loggingGroupKey = null;
+    }
 
     const msg = this.generatePoliteKasbonMessage(customer);
     // Gunakan universal deep link wa.me agar di Android fisik langsung direct buka WhatsApp app
@@ -801,6 +908,7 @@ export class ChecksheetFormPage implements OnInit {
     } catch {
       window.open(waUrl, '_blank');
     }
+    return true;
   }
 
   shareGlobalKasbonWA() {
